@@ -1,0 +1,593 @@
+{
+  "$defs": {
+    "CalibrationResult": {
+      "additionalProperties": false,
+      "properties": {
+        "anisotropy": {
+          "minimum": 0,
+          "title": "Anisotropy",
+          "type": "number"
+        },
+        "declared_mm_per_unit": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Declared Mm Per Unit"
+        },
+        "inferred_source": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Inferred Source"
+        },
+        "measured_side_u": {
+          "maxItems": 2,
+          "minItems": 2,
+          "prefixItems": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "number"
+            }
+          ],
+          "title": "Measured Side U",
+          "type": "array"
+        },
+        "mirrored": {
+          "default": false,
+          "title": "Mirrored",
+          "type": "boolean"
+        },
+        "mm_per_unit": {
+          "exclusiveMinimum": 0,
+          "title": "Mm Per Unit",
+          "type": "number"
+        },
+        "rotation_deg": {
+          "default": 0.0,
+          "title": "Rotation Deg",
+          "type": "number"
+        },
+        "snapped_ratio": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Snapped Ratio"
+        }
+      },
+      "required": [
+        "measured_side_u",
+        "mm_per_unit",
+        "anisotropy"
+      ],
+      "title": "CalibrationResult",
+      "type": "object"
+    },
+    "Contour": {
+      "additionalProperties": false,
+      "description": "Closed chain of segments; each segment starts where the previous one ends.",
+      "properties": {
+        "segments": {
+          "items": {
+            "discriminator": {
+              "mapping": {
+                "cubic": "#/$defs/CubicSeg",
+                "line": "#/$defs/LineSeg"
+              },
+              "propertyName": "kind"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/$defs/LineSeg"
+              },
+              {
+                "$ref": "#/$defs/CubicSeg"
+              }
+            ]
+          },
+          "minItems": 1,
+          "title": "Segments",
+          "type": "array"
+        }
+      },
+      "required": [
+        "segments"
+      ],
+      "title": "Contour",
+      "type": "object"
+    },
+    "CubicSeg": {
+      "additionalProperties": false,
+      "properties": {
+        "c1": {
+          "$ref": "#/$defs/Point"
+        },
+        "c2": {
+          "$ref": "#/$defs/Point"
+        },
+        "edge_id": {
+          "anyOf": [
+            {
+              "pattern": "^[a-z][a-z0-9_]*(\\.[a-z0-9_]+)+$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Edge Id"
+        },
+        "end": {
+          "$ref": "#/$defs/Point"
+        },
+        "kind": {
+          "const": "cubic",
+          "default": "cubic",
+          "title": "Kind",
+          "type": "string"
+        },
+        "start": {
+          "$ref": "#/$defs/Point"
+        }
+      },
+      "required": [
+        "start",
+        "c1",
+        "c2",
+        "end"
+      ],
+      "title": "CubicSeg",
+      "type": "object"
+    },
+    "EdgeRef": {
+      "additionalProperties": false,
+      "properties": {
+        "edge_id": {
+          "pattern": "^[a-z][a-z0-9_]*(\\.[a-z0-9_]+)+$",
+          "title": "Edge Id",
+          "type": "string"
+        },
+        "piece": {
+          "pattern": "^[A-Z][A-Z0-9]*$",
+          "title": "Piece",
+          "type": "string"
+        }
+      },
+      "required": [
+        "piece",
+        "edge_id"
+      ],
+      "title": "EdgeRef",
+      "type": "object"
+    },
+    "FabricRole": {
+      "enum": [
+        "main",
+        "lining",
+        "interfacing",
+        "contrast"
+      ],
+      "title": "FabricRole",
+      "type": "string"
+    },
+    "GrainLine": {
+      "additionalProperties": false,
+      "properties": {
+        "end": {
+          "$ref": "#/$defs/Point"
+        },
+        "start": {
+          "$ref": "#/$defs/Point"
+        }
+      },
+      "required": [
+        "start",
+        "end"
+      ],
+      "title": "GrainLine",
+      "type": "object"
+    },
+    "InternalKind": {
+      "enum": [
+        "dart",
+        "placement",
+        "fold",
+        "other"
+      ],
+      "title": "InternalKind",
+      "type": "string"
+    },
+    "InternalLine": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "$ref": "#/$defs/InternalKind",
+          "default": "other"
+        },
+        "line": {
+          "$ref": "#/$defs/Polyline"
+        },
+        "name": {
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "line"
+      ],
+      "title": "InternalLine",
+      "type": "object"
+    },
+    "Label": {
+      "additionalProperties": false,
+      "properties": {
+        "height_mm": {
+          "default": 5.0,
+          "exclusiveMinimum": 0,
+          "title": "Height Mm",
+          "type": "number"
+        },
+        "layer": {
+          "default": "ANNOTATION",
+          "enum": [
+            "ANNOTATION",
+            "META"
+          ],
+          "title": "Layer",
+          "type": "string"
+        },
+        "position": {
+          "$ref": "#/$defs/Point"
+        },
+        "text": {
+          "minLength": 1,
+          "title": "Text",
+          "type": "string"
+        }
+      },
+      "required": [
+        "text",
+        "position"
+      ],
+      "title": "Label",
+      "type": "object"
+    },
+    "LineSeg": {
+      "additionalProperties": false,
+      "properties": {
+        "edge_id": {
+          "anyOf": [
+            {
+              "pattern": "^[a-z][a-z0-9_]*(\\.[a-z0-9_]+)+$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Edge Id"
+        },
+        "end": {
+          "$ref": "#/$defs/Point"
+        },
+        "kind": {
+          "const": "line",
+          "default": "line",
+          "title": "Kind",
+          "type": "string"
+        },
+        "start": {
+          "$ref": "#/$defs/Point"
+        }
+      },
+      "required": [
+        "start",
+        "end"
+      ],
+      "title": "LineSeg",
+      "type": "object"
+    },
+    "Notch": {
+      "additionalProperties": false,
+      "properties": {
+        "depth_mm": {
+          "default": 6.0,
+          "exclusiveMinimum": 0,
+          "title": "Depth Mm",
+          "type": "number"
+        },
+        "edge_id": {
+          "pattern": "^[a-z][a-z0-9_]*(\\.[a-z0-9_]+)+$",
+          "title": "Edge Id",
+          "type": "string"
+        },
+        "kind": {
+          "$ref": "#/$defs/NotchKind",
+          "default": "single"
+        },
+        "position": {
+          "$ref": "#/$defs/Point"
+        }
+      },
+      "required": [
+        "position",
+        "edge_id"
+      ],
+      "title": "Notch",
+      "type": "object"
+    },
+    "NotchKind": {
+      "enum": [
+        "single",
+        "double",
+        "t"
+      ],
+      "title": "NotchKind",
+      "type": "string"
+    },
+    "Piece": {
+      "additionalProperties": false,
+      "properties": {
+        "cut_count": {
+          "default": 1,
+          "minimum": 1,
+          "title": "Cut Count",
+          "type": "integer"
+        },
+        "cut_line": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Contour"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "drill_holes": {
+          "items": {
+            "$ref": "#/$defs/Point"
+          },
+          "title": "Drill Holes",
+          "type": "array"
+        },
+        "fabric_role": {
+          "$ref": "#/$defs/FabricRole",
+          "default": "main"
+        },
+        "grainline": {
+          "$ref": "#/$defs/GrainLine"
+        },
+        "internal_lines": {
+          "items": {
+            "$ref": "#/$defs/InternalLine"
+          },
+          "title": "Internal Lines",
+          "type": "array"
+        },
+        "labels": {
+          "items": {
+            "$ref": "#/$defs/Label"
+          },
+          "title": "Labels",
+          "type": "array"
+        },
+        "mirrored": {
+          "default": false,
+          "title": "Mirrored",
+          "type": "boolean"
+        },
+        "name": {
+          "pattern": "^[A-Z][A-Z0-9]*$",
+          "title": "Name",
+          "type": "string"
+        },
+        "notches": {
+          "items": {
+            "$ref": "#/$defs/Notch"
+          },
+          "title": "Notches",
+          "type": "array"
+        },
+        "outline": {
+          "$ref": "#/$defs/Contour",
+          "description": "Sewing line"
+        },
+        "seam_allowance_mm": {
+          "default": 10.0,
+          "minimum": 0,
+          "title": "Seam Allowance Mm",
+          "type": "number"
+        }
+      },
+      "required": [
+        "name",
+        "outline",
+        "grainline"
+      ],
+      "title": "Piece",
+      "type": "object"
+    },
+    "Point": {
+      "additionalProperties": false,
+      "properties": {
+        "x": {
+          "title": "X",
+          "type": "number"
+        },
+        "y": {
+          "title": "Y",
+          "type": "number"
+        }
+      },
+      "required": [
+        "x",
+        "y"
+      ],
+      "title": "Point",
+      "type": "object"
+    },
+    "Polyline": {
+      "additionalProperties": false,
+      "properties": {
+        "closed": {
+          "default": false,
+          "title": "Closed",
+          "type": "boolean"
+        },
+        "points": {
+          "items": {
+            "$ref": "#/$defs/Point"
+          },
+          "minItems": 2,
+          "title": "Points",
+          "type": "array"
+        }
+      },
+      "required": [
+        "points"
+      ],
+      "title": "Polyline",
+      "type": "object"
+    },
+    "Provenance": {
+      "additionalProperties": false,
+      "properties": {
+        "calibration": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/CalibrationResult"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "source": {
+          "default": "generated",
+          "enum": [
+            "generated",
+            "reingested"
+          ],
+          "title": "Source",
+          "type": "string"
+        },
+        "source_file": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Source File"
+        }
+      },
+      "title": "Provenance",
+      "type": "object"
+    },
+    "Seam": {
+      "additionalProperties": false,
+      "properties": {
+        "a": {
+          "$ref": "#/$defs/EdgeRef"
+        },
+        "b": {
+          "$ref": "#/$defs/EdgeRef"
+        },
+        "kind": {
+          "$ref": "#/$defs/SeamKind",
+          "default": "plain"
+        }
+      },
+      "required": [
+        "a",
+        "b"
+      ],
+      "title": "Seam",
+      "type": "object"
+    },
+    "SeamKind": {
+      "enum": [
+        "plain",
+        "french",
+        "flat_felled",
+        "hem",
+        "other"
+      ],
+      "title": "SeamKind",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "design_id": {
+      "title": "Design Id",
+      "type": "string"
+    },
+    "pieces": {
+      "items": {
+        "$ref": "#/$defs/Piece"
+      },
+      "minItems": 1,
+      "title": "Pieces",
+      "type": "array"
+    },
+    "provenance": {
+      "$ref": "#/$defs/Provenance"
+    },
+    "schema_version": {
+      "const": "patternir/0.1",
+      "default": "patternir/0.1",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "seams": {
+      "items": {
+        "$ref": "#/$defs/Seam"
+      },
+      "title": "Seams",
+      "type": "array"
+    },
+    "units": {
+      "const": "mm",
+      "default": "mm",
+      "title": "Units",
+      "type": "string"
+    }
+  },
+  "required": [
+    "design_id",
+    "pieces"
+  ],
+  "title": "PatternIR",
+  "type": "object"
+}

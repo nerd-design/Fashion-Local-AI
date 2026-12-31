@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN" "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">
+<svg width="100%" height="100%" viewBox="0 0 1588 2056" version="1.1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" xml:space="preserve" xmlns:affinity="https://www.affinity.studio/" style="fill-rule:evenodd;clip-rule:evenodd;">
+    <g id="CALIBRATION" transform="matrix(2.834646,0,0,2.834646,0,0)">
+        <rect id="CALIBRATIONSQUARE" x="10" y="650" width="50" height="50" style="fill:none;fill-rule:nonzero;stroke:rgb(255,0,255);stroke-width:0.25px;"/>
+        <path id="CALIBRATIONTICK" d="M10,650L10,645" style="fill:none;fill-rule:nonzero;stroke:rgb(255,0,255);stroke-width:0.25px;"/>
+        <g transform="matrix(1,0,0,1,10,707)">
+            <text kerning="0" x="0px" y="0px" style="font-family:'Helvetica';font-size:3px;font-kerning:none;fill:rgb(255,0,255);">CALIBR<tspan style="letter-spacing:-0.22px">A</tspan>TION 50 mm - DO NO<tspan style="letter-spacing:-0.05px">T</tspan> SCALE OR EDIT</text>
+        </g>
+    </g>
+    <g id="CUT" transform="matrix(2.834646,0,0,2.834646,0,0)">
+        <g id="PIECEFRONT">
+            <rect id="CUTFRONT" x="80" y="10" width="470" height="620" style="fill:none;fill-rule:nonzero;stroke:rgb(255,0,0);stroke-width:0.25px;"/>
+        </g>
+    </g>
+    <g id="SEW" transform="matrix(2.834646,0,0,2.834646,0,0)">
+        <g id="PIECEFRONT1" affinity:id="PIECEFRONT">
+            <rect id="SEWFRONT" x="90" y="20" width="450" height="600" style="fill:none;fill-rule:nonzero;stroke:rgb(0,0,255);stroke-width:0.25px;"/>
+        </g>
+    </g>
+    <g id="INTERNAL" transform="matrix(2.834646,0,0,2.834646,0,0)">
+        <g id="PIECEFRONT2" affinity:id="PIECEFRONT">
+            <path d="M405,620L427.5,480L450,620" style="fill:none;fill-rule:nonzero;stroke:rgb(0,255,255);stroke-width:0.25px;"/>
+        </g>
+    </g>
+    <g id="GRAIN" transform="matrix(2.834646,0,0,2.834646,0,0)">
+        <g id="PIECEFRONT3" affinity:id="PIECEFRONT">
+            <path id="GRAINFRONT" d="M315,520L315,120M311.619,127.25L315,120L318.381,127.25M318.381,512.75L315,520L311.619,512.75" style="fill:none;fill-rule:nonzero;stroke:rgb(0,255,0);stroke-width:0.25px;"/>
+        </g>
+    </g>
+    <g id="NOTCH" transform="matrix(2.834646,0,0,2.834646,-38,0)">
+        <g id="PIECEFRONT4" affinity:id="PIECEFRONT">
+            <path d="M540,470L546,470M540,170L546,170M90,470L84,470M90,170L84,170M190,20L190,14" style="fill:none;fill-rule:nonzero;stroke:rgb(255,127,0);stroke-width:0.25px;"/>
+        </g>
+    </g>
+    <g id="DRILL" transform="matrix(2.834646,0,0,2.834646,0,0)">
+        <g id="PIECEFRONT5" affinity:id="PIECEFRONT">
+            <path d="M429,490C429,489.177 428.323,488.5 427.5,488.5C426.677,488.5 426,489.177 426,490C426,490.823 426.677,491.5 427.5,491.5C428.323,491.5 429,490.823 429,490Z" style="fill:none;fill-rule:nonzero;stroke:rgb(127,0,255);stroke-width:0.25px;"/>
+        </g>
+    </g>
+    <g id="ANNOTATION" transform="matrix(2.834646,0,0,2.834646,0,0)">
+        <g id="PIECEFRONT6" affinity:id="PIECEFRONT">
+            <g transform="matrix(1,0,0,1,235,320)">
+                <text kerning="0" x="0px" y="0px" style="font-family:'Helvetica';font-size:10px;font-kerning:none;">FRON<tspan style="letter-spacing:-0.18px">T</tspan> - CU<tspan style="letter-spacing:-0.18px">T</tspan> 2 - MIRRORED</text>
+            </g>
+        </g>
+    </g>
+    <g id="META" transform="matrix(2.834646,0,0,2.834646,0,0)">
+        <g transform="matrix(1,0,0,1,10,715)">
+            <text kerning="0" x="0px" y="0px" style="font-family:'Helvetica';font-size:3px;font-kerning:none;fill:rgb(128,128,128);">DESIGN_ID FD-01MB78QN00000G40R40M30E209-R</text>
+        </g>
+    </g>
+    <g id="IDFD01MB78QN00000G40R40M30E209R" transform="matrix(2.834646,0,0,2.834646,0,0)">
+        <path d="M5.5,714C5.5,713.726 5.274,713.5 5,713.5C4.726,713.5 4.5,713.726 4.5,714C4.5,714.274 4.726,714.5 5,714.5C5.274,714.5 5.5,714.274 5.5,714Z" style="fill:none;fill-rule:nonzero;stroke:rgb(128,128,128);stroke-width:0.25px;"/>
+    </g>
+</svg>
