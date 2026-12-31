@@ -28,7 +28,8 @@ Requires [uv](https://docs.astral.sh/uv/). uv installs Python 3.12 if needed.
 
 ```sh
 uv sync
-uv run pytest          # E2E suites
+uv run pytest          # E2E suites (writes artifacts/poc/<timestamp>/)
+uv run fdx poc         # round-trip proof of concept with a per-case report
 uv run ruff check
 uv run pyright
 uv run fdx-schema-export   # regenerate packages/schema/jsonschema
