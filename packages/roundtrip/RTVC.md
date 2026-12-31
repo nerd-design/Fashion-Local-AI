@@ -36,7 +36,12 @@ of truth. The E2E suite checks that the layer table below matches it.
    5. Snap to a known ratio if within 0.2 % (`KNOWN_RATIOS`: mm, cm, inch, px at 72/96/150/300 DPI,
       and all DPI-mismatch combinations). The ratio table is checked at import so no two entries
       are close enough to be confused.
-   6. Mirrored files (tick on the wrong side) are **reported as errors**, not fixed.
+   6. **Rotation is fixed automatically**, at any angle. The fine angle comes from the four 50 mm
+      edges; the tick picks the quarter turn. The angle snaps to the 0.1° grid only when the grid
+      value lies within the measurement noise (corner residual or the decimal precision of the
+      coordinates), so a free-hand angle such as 12.3456° is kept exactly.
+   7. Mirrored files (tick on the wrong side, with or without rotation) are **reported as errors**,
+      not fixed.
 
 ## 3. design_id
 
@@ -120,7 +125,7 @@ Affinity DXF export is undocumented and has known unit problems, so the DXF read
 3. Do not rename layers. Do not move shapes between layers.
 4. Scale is free to change on export (pt, px, any DPI); the calibration square fixes it on import.
 5. Keep the file name, or keep the `FD-…` part of it.
-6. Do not mirror the artwork. Mirrored files are rejected.
+6. Rotating the artwork is fine. Do not mirror it: mirrored files are rejected.
 
 ### Affinity (Designer 2.4+ / Affinity)
 

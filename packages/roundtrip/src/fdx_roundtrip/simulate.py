@@ -171,6 +171,23 @@ def _mirror(root: ET.Element) -> None:
     _bake(root, (-1, 0, 0, 1, w, 0))
 
 
+def _rotation(deg: float) -> tuple[float, float]:
+    exact = {0.0: (1.0, 0.0), 90.0: (0.0, 1.0), 180.0: (-1.0, 0.0), 270.0: (0.0, -1.0)}
+    return exact.get(deg % 360, (math.cos(math.radians(deg)), math.sin(math.radians(deg))))
+
+
+def _rotate(deg: float) -> Scenario:
+    """Rotate the artwork about the page centre, as when a designer turns the artboard."""
+
+    def fn(root: ET.Element) -> None:
+        _, _, w, h = _viewbox(root)
+        cs, sn = _rotation(deg)
+        cx, cy = w / 2, h / 2
+        _bake(root, (cs, sn, -sn, cs, cx - cs * cx + sn * cy, cy - sn * cx - cs * cy))
+
+    return _svg(fn)
+
+
 def _affinity(root: ET.Element) -> None:
     _strip_metadata(root)
     n = 0
@@ -226,6 +243,11 @@ SVG_SCENARIOS: dict[str, Scenario] = {
     "S11": _seq(_svg(_affinity), _rescale(300 / 25.4, "px")),
     "S12": _seq(_svg(_strip_metadata), _svg(_text_to_curves)),
     "S13": _svg(lambda root: _bake(root, G.IDENTITY)),
+    "S14": _rotate(90),
+    "S15": _rotate(180),
+    "S16": _rotate(270),
+    "S17": _rotate(7.5),
+    "S18": _rotate(12.3456),
 }
 
 # ---------------------------------------------------------------- DXF
@@ -384,6 +406,15 @@ def _d8(doc: Drawing) -> Drawing:
     return out
 
 
+def _rotate_dxf(deg: float) -> Callable[[Drawing], None]:
+    def fn(doc: Drawing) -> None:
+        m = Matrix44.z_rotate(math.radians(deg))
+        for e in doc.modelspace():
+            e.transform(m)
+
+    return fn
+
+
 def _d9(doc: Drawing) -> None:
     _d6(doc)
     msp = doc.modelspace()
@@ -406,6 +437,8 @@ DXF_SCENARIOS: dict[str, Scenario] = {
     "D7": _dxf(_d7),
     "D8": _dxf(_d8),
     "D9": _dxf(_d9),
+    "D10": _dxf(_rotate_dxf(90)),
+    "D11": _dxf(_rotate_dxf(33)),
 }
 
 

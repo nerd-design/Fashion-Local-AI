@@ -69,6 +69,13 @@ MATRIX: tuple[Case, ...] = (
     _c("S2", "S6", "S7", source="mm x96/72"),
     _c("S4", "S8", source=None),
     _c("S11", "S7", "S13", source="px@300"),
+    _c("S14", source="mm"),
+    _c("S15", source="mm"),
+    _c("S16", source="mm"),
+    _c("S17", source="mm"),
+    _c("S18", source="mm"),
+    _c("S2", "S17", "S7", source="mm x96/72"),
+    _c("S10", "S14", error="mirrored", check_source=False),
     _c("D0", source="mm", id_source="metadata"),
     _c("D1", source="inch"),
     _c("D2", source="mm x96/72"),
@@ -82,6 +89,9 @@ MATRIX: tuple[Case, ...] = (
     _c("D3", "D4", "D6", source="mm", id_source="id_layer"),
     _c("D2", "D5", "D7", source=None),
     _c("D3", "D4", "D5", "D6", "D7", "D8", source=None, id_source="id_layer"),
+    _c("D10", source="mm"),
+    _c("D11", source="mm"),
+    _c("D3", "D4", "D11", source="mm"),
 )
 
 

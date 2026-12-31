@@ -188,6 +188,7 @@ class CalibrationResult(StrictModel):
     snapped_ratio: str | None = None
     inferred_source: str | None = None
     anisotropy: NonNegativeMm
+    rotation_deg: float = 0.0
     mirrored: bool = False
     declared_mm_per_unit: PositiveMm | None = None
 

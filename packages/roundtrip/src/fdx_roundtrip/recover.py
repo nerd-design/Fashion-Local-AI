@@ -7,6 +7,7 @@ matching) happens here, once, for both formats.
 
 from __future__ import annotations
 
+import math
 import statistics
 from collections import defaultdict
 from dataclasses import dataclass, field
@@ -154,26 +155,80 @@ def _with_points(it: RawItem, pts: list[G.Pt], closed: bool) -> RawItem:
 
 # ---------------------------------------------------------------- calibration
 
+_RIGHT_ANGLES = ((1.0, 0.0), (0.0, 1.0), (-1.0, 0.0), (0.0, -1.0))
+_TICK_MAX_DEVIATION_DEG = 20.0
+_ANGLE_GRID_DEG = 0.1
 
-def _square(ring: list[G.Pt]) -> tuple[float, float, float, float] | None:
+
+@dataclass
+class _Square:
+    corners: list[G.Pt]
+    center: G.Pt
+    w: float
+    h: float
+    skew: float
+    phi: float
+    """Rotation modulo 90 degrees, in radians, from the four edge directions."""
+
+
+def _square(ring: list[G.Pt]) -> _Square | None:
+    """Any-orientation square: 4 corners, near-equal sides, near-equal diagonals."""
     pts = G.simplify_collinear(ring, 1e-6)
     if len(pts) != 4:
         return None
-    x0, y0, x1, y1 = G.bbox(pts)
-    w, h = x1 - x0, y1 - y0
-    if w <= 0 or h <= 0 or abs(w - h) / max(w, h) > 0.05:
+    sides = [G.dist(pts[i], pts[(i + 1) % 4]) for i in range(4)]
+    if min(sides) <= 0 or max(sides) / min(sides) > 1.05:
         return None
-    if abs(abs(G.signed_area(pts)) - w * h) > 0.01 * w * h:
+    d1, d2 = G.dist(pts[0], pts[2]), G.dist(pts[1], pts[3])
+    skew = abs(d1 - d2) / ((d1 + d2) / 2)
+    if skew > 0.05:
         return None
-    return x0, y0, x1, y1
+    s4 = c4 = 0.0
+    for i in range(4):
+        a, b = pts[i], pts[(i + 1) % 4]
+        ang = math.atan2(b[1] - a[1], b[0] - a[0])
+        s4 += math.sin(4 * ang)
+        c4 += math.cos(4 * ang)
+    phi = math.atan2(s4, c4) / 4
+    w, h = (sides[0] + sides[2]) / 2, (sides[1] + sides[3]) / 2
+    center = G.centroid(pts)
+    return _Square(pts, center, w, h, skew, _snap_angle(phi, pts, center, (w + h) / 2))
 
 
-def _find_tick(
-    candidates: list[RawItem], sq: tuple[float, float, float, float]
-) -> tuple[str, G.Pt] | None:
-    x0, y0, x1, y1 = sq
-    side = ((x1 - x0) + (y1 - y0)) / 2
-    corners = {"TL": (x0, y1), "TR": (x1, y1), "BL": (x0, y0), "BR": (x1, y0)}
+def _quantum(points: list[G.Pt]) -> float:
+    """Coarsest decimal step all coordinates sit on (a tool that writes 2 decimals -> 0.01)."""
+    values = [v for p in points for v in p]
+    for k in range(10):
+        q = 10.0**-k
+        if all(abs(v / q - round(v / q)) < 1e-6 for v in values):
+            return q
+    return 0.0
+
+
+def _snap_angle(phi: float, corners: list[G.Pt], center: G.Pt, side: float) -> float:
+    """Snap to the 0.1 degree grid only when the grid value lies within the corner noise."""
+    cs, sn = math.cos(phi), math.sin(phi)
+    ideal = [
+        (center[0] + cs * x - sn * y, center[1] + sn * x + cs * y)
+        for x, y in (
+            (-side / 2, -side / 2),
+            (side / 2, -side / 2),
+            (side / 2, side / 2),
+            (-side / 2, side / 2),
+        )
+    ]
+    noise = max(min(G.dist(c, i) for i in ideal) for c in corners)
+    uncertainty_deg = math.degrees(max(2 * noise, math.sqrt(2) * _quantum(corners)) / side)
+    deg = math.degrees(phi)
+    grid = round(deg / _ANGLE_GRID_DEG) * _ANGLE_GRID_DEG
+    if abs(deg - grid) <= max(uncertainty_deg, 1e-9):
+        return math.radians(grid) if grid else 0.0
+    return phi
+
+
+def _find_tick(candidates: list[RawItem], sq: _Square) -> tuple[G.Pt, G.Pt] | None:
+    """``(corner, unit direction)`` of the 5 mm tick touching a corner of ``sq``."""
+    side = (sq.w + sq.h) / 2
     for it in candidates:
         if it.closed or len(it.points) < 2:
             continue
@@ -181,18 +236,52 @@ def _find_tick(
         length = G.dist(a, b)
         if not 0.05 * side <= length <= 0.15 * side:
             continue
-        for name, c in corners.items():
+        for c in sq.corners:
             for near, far in ((a, b), (b, a)):
                 if G.dist(near, c) <= 0.02 * side:
-                    return name, ((far[0] - near[0]) / length, (far[1] - near[1]) / length)
+                    return c, ((far[0] - near[0]) / length, (far[1] - near[1]) / length)
     return None
+
+
+def _orientation(
+    sq: _Square, tick: tuple[G.Pt, G.Pt] | None, warnings: list[str]
+) -> tuple[float, float, float]:
+    """``(theta, cos, sin)``: rotation that takes the contract orientation to the file's."""
+    k = 0
+    if tick is None:
+        warnings.append("orientation tick not found; rotation and mirroring not verified")
+    else:
+        corner, (dx, dy) = tick
+
+        def miss(q: int) -> float:
+            t = sq.phi + q * math.pi / 2
+            ux, uy = -math.sin(t), math.cos(t)
+            return math.degrees(math.acos(max(-1.0, min(1.0, ux * dx + uy * dy))))
+
+        k = min(range(4), key=miss)
+        if miss(k) > _TICK_MAX_DEVIATION_DEG:
+            raise IngestError("orientation tick is not parallel to the calibration square")
+    theta = sq.phi + k * math.pi / 2
+    if sq.phi == 0.0:
+        cs, sn = _RIGHT_ANGLES[k]
+    else:
+        cs, sn = math.cos(theta), math.sin(theta)
+    if tick is not None:
+        cx, cy = tick[0][0] - sq.center[0], tick[0][1] - sq.center[1]
+        qx, qy = cs * cx + sn * cy, -sn * cx + cs * cy
+        if qx > 0 and qy > 0:
+            raise IngestError("artwork is mirrored (orientation tick on the wrong side); not fixed")
+        if not (qx < 0 and qy > 0):
+            raise IngestError("orientation tick is not at the top-left corner of the square")
+    return theta, cs, sn
 
 
 def _calibrate(
     items: list[RawItem], info: SourceInfo, warnings: list[str]
-) -> tuple[CalibrationResult, tuple[float, float]]:
+) -> tuple[CalibrationResult, G.Affine]:
+    """Find the square and return the affine that maps file units to IR millimetres."""
     cal = [it for it in items if it.layer == L.CALIBRATION.value and it.kind == "poly"]
-    found: tuple[tuple[float, float, float, float], list[RawItem]] | None = None
+    found: tuple[_Square, list[RawItem]] | None = None
     for it in cal:
         if it.closed and (sq := _square(it.points)):
             found = (sq, cal)
@@ -206,31 +295,19 @@ def _calibrate(
                 break
     if found is None:
         raise IngestError("calibration square not found (layer CALIBRATION, 50 mm)")
-    (x0, y0, x1, y1), tick_pool = found
-    w, h = x1 - x0, y1 - y0
-    anisotropy = abs(w - h) / ((w + h) / 2)
+    sq, tick_pool = found
+    anisotropy = max(abs(sq.w - sq.h) / ((sq.w + sq.h) / 2), sq.skew)
     if anisotropy > C.CALIBRATION_MAX_ANISOTROPY:
         raise IngestError(
-            f"non-uniform scale: calibration square is {w:.4f} x {h:.4f} units "
-            f"({anisotropy:.3%} > {C.CALIBRATION_MAX_ANISOTROPY:.1%})"
+            f"non-uniform scale: calibration square is {sq.w:.4f} x {sq.h:.4f} units, "
+            f"diagonal skew {sq.skew:.3%} (limit {C.CALIBRATION_MAX_ANISOTROPY:.1%})"
         )
-    tick = _find_tick(tick_pool, (x0, y0, x1, y1))
-    mirrored = False
-    if tick is None:
-        warnings.append("orientation tick not found; mirroring not verified")
-    else:
-        corner, (dx, dy) = tick
-        upward = dy > 0.99
-        downward = dy < -0.99
-        if corner == "TL" and upward:
-            pass
-        elif (corner == "TR" and upward) or (corner == "BL" and downward):
-            mirrored = True
-        else:
-            raise IngestError(
-                f"artwork is rotated (orientation tick at {corner}, dir {dx:.2f},{dy:.2f})"
-            )
-    measured = C.CALIBRATION_SIDE_MM / ((w + h) / 2)
+    theta, cs, sn = _orientation(sq, _find_tick(tick_pool, sq), warnings)
+    rotation_deg = (math.degrees(theta) + 180) % 360 - 180
+    if rotation_deg != 0:
+        warnings.append(f"artwork was rotated {rotation_deg:.4f} degrees; corrected")
+
+    measured = C.CALIBRATION_SIDE_MM / ((sq.w + sq.h) / 2)
     snapped = C.snap_ratio(measured)
     if snapped is None:
         warnings.append(f"scale {measured:.6f} mm/unit is not a known ratio; using measured value")
@@ -241,17 +318,19 @@ def _calibrate(
             f"({mpu:.6f} mm/unit); calibration wins"
         )
     result = CalibrationResult(
-        measured_side_u=(w, h),
+        measured_side_u=(sq.w, sq.h),
         mm_per_unit=mpu,
         snapped_ratio=snapped.name if snapped else None,
         inferred_source=snapped.name if snapped else None,
         anisotropy=anisotropy,
-        mirrored=mirrored,
+        rotation_deg=rotation_deg,
         declared_mm_per_unit=info.declared_mm_per_unit,
     )
-    if mirrored:
-        raise IngestError("artwork is mirrored (orientation tick on the wrong side); not fixed")
-    return result, (x0, y0)
+    half = C.CALIBRATION_SIDE_MM / 2
+    ex, ey = C.CALIBRATION_ORIGIN_MM[0] + half, C.CALIBRATION_ORIGIN_MM[1] + half
+    a, c, b, d = mpu * cs, mpu * sn, -mpu * sn, mpu * cs
+    cx, cy = sq.center
+    return result, (a, b, c, d, ex - a * cx - c * cy, ey - b * cx - d * cy)
 
 
 # ---------------------------------------------------------------- design_id
@@ -494,12 +573,11 @@ def recover(
         warnings.append(f"{unclassified} element(s) UNCLASSIFIED (no layer name or palette color)")
     items = _chain([it for it in items if it.layer is not None], tol)
 
-    cal, (sx0, sy0) = _calibrate(items, info, warnings)
+    cal, to_ir = _calibrate(items, info, warnings)
     mpu = cal.mm_per_unit
-    ox, oy = C.CALIBRATION_ORIGIN_MM
 
     def to_mm(p: G.Pt) -> G.Pt:
-        return ((p[0] - sx0) * mpu + ox, (p[1] - sy0) * mpu + oy)
+        return G.apply(to_ir, p)
 
     shapes = [
         _Shape(

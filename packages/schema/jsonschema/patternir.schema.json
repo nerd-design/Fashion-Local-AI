@@ -57,6 +57,11 @@
           "title": "Mm Per Unit",
           "type": "number"
         },
+        "rotation_deg": {
+          "default": 0.0,
+          "title": "Rotation Deg",
+          "type": "number"
+        },
         "snapped_ratio": {
           "anyOf": [
             {
