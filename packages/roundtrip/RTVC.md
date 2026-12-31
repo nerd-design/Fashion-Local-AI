@@ -21,7 +21,9 @@ of truth. The E2E suite checks that the layer table below matches it.
 
 1. One square, **50 mm × 50 mm**, stroke only, stroke `#FF00FF`, stroke width 0.25 mm, on layer
    `CALIBRATION`.
-2. Placed 20 mm left of and below the bounding box of all pieces.
+2. Lower-left corner at IR **(−70, −70) mm**. IR layouts start at (0, 0), so the square sits 20 mm
+   left of and below the artwork. The reader maps the square back to this spot, so any move of
+   the whole artwork is undone.
 3. One **orientation tick**: a 5 mm line from the top-left corner, pointing up. Used to detect
    mirroring.
 4. Label: `CALIBRATION 50 mm - DO NOT SCALE OR EDIT`.
@@ -85,6 +87,10 @@ Reader layer matching, in order:
 4. Else `UNCLASSIFIED`, with a warning.
 
 ## 5. Writer rules
+
+PDF and PDF-compatible `.ai` exports carry one PDF layer (Optional Content Group) per reserved
+layer plus the `ID…` layer, in the order of the table above.
+
 
 1. All geometry as `<path>` (SVG) or closed `LWPOLYLINE` / `LINE` / `CIRCLE` / `POINT` (DXF).
 2. Fill none, stroke 0.25 mm, inline `stroke` attributes only (no CSS classes, no `vector-effect`,

@@ -3,7 +3,7 @@ name = "fdx-roundtrip"
 version = "0.1.0"
 description = "RTVC writers, readers, calibration and damage simulator"
 requires-python = ">=3.12"
-dependencies = ["fdx-schema"]
+dependencies = ["fdx-schema", "ezdxf>=1.3", "svgelements>=1.9", "shapely>=2.0"]
 
 [build-system]
 requires = ["uv_build>=0.14.0,<0.15"]
