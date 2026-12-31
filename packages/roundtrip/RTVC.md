@@ -85,7 +85,7 @@ Pieces: inside each layer, each piece is a group `PIECE<NAME>` (e.g. `PIECEFRONT
 
 Reader layer matching, in order:
 
-1. SVG `serif:id` (Affinity), then `inkscape:label`, compared case-insensitively.
+1. SVG `affinity:id` / `serif:id` (Affinity), then `inkscape:label`, compared case-insensitively.
 2. `id`, after removing Illustrator escapes (`_x5F_` → `_`, trailing `_1_` counters) and all
    non-letters.
 3. Stroke color, nearest palette entry within ΔE2000 ≤ 10. DXF: true color, then ACI.
@@ -107,16 +107,26 @@ layer plus the `ID…` layer, in the order of the table above.
 
 Affinity DXF export is undocumented and has known unit problems, so the DXF reader is defensive:
 
-1. Accepts `LINE`, `LWPOLYLINE`, 2D `POLYLINE`, `ARC`, `CIRCLE`, `ELLIPSE`, `SPLINE` (flattened at
+1. Normalizes line endings first (Affinity writes bare CR mixed with CRLF).
+2. Accepts `LINE`, `LWPOLYLINE`, 2D `POLYLINE`, `ARC`, `CIRCLE`, `ELLIPSE`, `SPLINE` (flattened at
    0.005 mm chord error), `POINT`, `TEXT`, `MTEXT`, and `INSERT` (expanded with block transforms).
-2. Ignores `HATCH`, `IMAGE` and paper space, with a warning.
-3. Rebuilds closed contours from loose segments (any order or direction) by joining endpoints
+3. Ignores `HATCH`, `IMAGE` and paper space, with a warning.
+4. Rebuilds closed contours from loose segments (any order or direction) by joining endpoints
    within 0.02 mm.
-4. Wrong `$INSUNITS` gives a warning, never a failure.
-5. Hand-edited DXF is **never passed through** to CAD consumers. Every final DXF is written fresh
+5. Wrong `$INSUNITS` gives a warning, never a failure.
+6. Hand-edited DXF is **never passed through** to CAD consumers. Every final DXF is written fresh
    from PatternIR.
 
-## 7. Designer rules
+## 7. Piece and notch recovery
+
+1. Shapes inside a `CUT` contour belong to that piece. Shapes up to 25 mm outside belong to the
+   nearest piece (with a warning).
+2. Each notch is written as its own path so a designer can move one notch.
+3. A notch must sit on the sewing line. The reader snaps each notch to the closest point of its
+   nearest `SEW` edge and warns when it was more than 0.1 mm off. Sliding a notch **along** its
+   edge is kept as the designer's edit.
+
+## 8. Designer rules
 
 ### All tools
 
@@ -126,6 +136,7 @@ Affinity DXF export is undocumented and has known unit problems, so the DXF read
 4. Scale is free to change on export (pt, px, any DPI); the calibration square fixes it on import.
 5. Keep the file name, or keep the `FD-…` part of it.
 6. Rotating the artwork is fine. Do not mirror it: mirrored files are rejected.
+7. To move a notch, slide it along its seam. A notch dragged off the seam snaps back.
 
 ### Affinity (Designer 2.4+ / Affinity)
 

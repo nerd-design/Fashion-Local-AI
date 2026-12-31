@@ -282,10 +282,9 @@ def _calibrate(
     """Find the square and return the affine that maps file units to IR millimetres."""
     cal = [it for it in items if it.layer == L.CALIBRATION.value and it.kind == "poly"]
     found: tuple[_Square, list[RawItem]] | None = None
-    for it in cal:
-        if it.closed and (sq := _square(it.points)):
-            found = (sq, cal)
-            break
+    squares = [sq for it in cal if it.closed and (sq := _square(it.points))]
+    if squares:
+        found = (max(squares, key=lambda q: q.w + q.h), cal)
     if found is None:
         polys = [it for it in items if it.kind == "poly"]
         for it in polys:
@@ -425,7 +424,9 @@ def _line_distance(a: list[G.Pt], b: list[G.Pt]) -> float:
     return statistics.fmean(min(G.dist(p, q) for q in b) for p in a)
 
 
-def _build_piece(name: str, cut: list[G.Pt], shapes: list[_Shape], ref: Piece | None) -> Piece:
+def _build_piece(
+    name: str, cut: list[G.Pt], shapes: list[_Shape], ref: Piece | None, warnings: list[str]
+) -> Piece:
     by_layer: dict[str, list[_Shape]] = defaultdict(list)
     for s in shapes:
         by_layer[s.layer].append(s)
@@ -447,7 +448,15 @@ def _build_piece(name: str, cut: list[G.Pt], shapes: list[_Shape], ref: Piece | 
         if s.closed or s.kind != "poly":
             continue
         a, b = s.points[0], s.points[-1]
-        pos = a if G.dist_point_ring(a, sew_ring) <= G.dist_point_ring(b, sew_ring) else b
+        near_end = a if G.dist_point_ring(a, sew_ring) <= G.dist_point_ring(b, sew_ring) else b
+        edge = _nearest_edge(near_end, sew_ring, ids)
+        i = ids.index(edge)
+        pos = G.closest_point_segment(near_end, sew_ring[i], sew_ring[(i + 1) % len(sew_ring)])
+        off = G.dist(near_end, pos)
+        if off > C.TOLERANCE_MM:
+            warnings.append(
+                f"piece {name}: notch on {edge} was {off:.3f} mm off the sewing line; snapped"
+            )
         kind = NotchKind.SINGLE
         if ref and ref.notches:
             near = min(ref.notches, key=lambda n: G.dist(_tuple(n.position), pos))
@@ -456,7 +465,7 @@ def _build_piece(name: str, cut: list[G.Pt], shapes: list[_Shape], ref: Piece | 
         notches.append(
             Notch(
                 position=_pt(pos),
-                edge_id=_nearest_edge(pos, sew_ring, ids),
+                edge_id=edge,
                 kind=kind,
                 depth_mm=G.polyline_length(s.points),
             )
@@ -543,6 +552,7 @@ def _build_piece(name: str, cut: list[G.Pt], shapes: list[_Shape], ref: Piece | 
 # ---------------------------------------------------------------- entry point
 
 
+ATTACH_MM = 25.0
 PIECE_LAYERS = {L.CUT, L.SEW, L.GRAIN, L.NOTCH, L.DRILL, L.INTERNAL, L.ANNOTATION}
 
 
@@ -616,7 +626,7 @@ def recover(
         names.append(name)
 
     members: dict[str, list[_Shape]] = defaultdict(list)
-    stray = 0
+    stray = attached = 0
     for s in shapes:
         if s.layer not in PIECE_LAYERS or any(s is c for c in cuts):
             continue
@@ -632,9 +642,21 @@ def recover(
                 None,
             )
         if owner is None:
+            anchor = G.centroid(s.points)
+            dist, near = min(
+                (G.dist_point_ring(anchor, c.points), n) for n, c in zip(names, cuts, strict=True)
+            )
+            if dist <= ATTACH_MM:
+                owner = near
+                attached += 1
+        if owner is None:
             stray += 1
             continue
         members[owner].append(s)
+    if attached:
+        warnings.append(
+            f"{attached} element(s) just outside a CUT contour attached to the nearest piece"
+        )
     if stray:
         warnings.append(f"{stray} element(s) outside every CUT contour were ignored")
 
@@ -644,7 +666,7 @@ def recover(
             next((p for p in reference.pieces if p.name == name), None) if reference else None
         )
         try:
-            pieces.append(_build_piece(name, c.points, members[name], ref_piece))
+            pieces.append(_build_piece(name, c.points, members[name], ref_piece, warnings))
         except ValidationError as e:
             raise IngestError(f"piece {name}: {e}") from e
 

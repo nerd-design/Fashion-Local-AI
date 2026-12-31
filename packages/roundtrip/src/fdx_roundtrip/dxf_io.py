@@ -131,8 +131,13 @@ def write_dxf(ir: PatternIR, version: str = C.DXF_VERSION) -> bytes:
     return to_bytes(build_dxf(ir, version))
 
 
+def normalize_newlines(data: bytes) -> bytes:
+    """Affinity writes bare-CR line endings mixed with CRLF; ezdxf and many CAD tools need LF."""
+    return data.replace(b"\r\n", b"\n").replace(b"\r", b"\n")
+
+
 def load_dxf(data: bytes) -> Drawing:
-    doc, _auditor = dxf_recover.read(io.BytesIO(data))
+    doc, _auditor = dxf_recover.read(io.BytesIO(normalize_newlines(data)))
     return doc
 
 

@@ -73,6 +73,13 @@ def dist_point_segment(p: Pt, a: Pt, b: Pt) -> float:
     return dist(p, (a[0] + t * dx, a[1] + t * dy))
 
 
+def closest_point_segment(p: Pt, a: Pt, b: Pt) -> Pt:
+    dx, dy = b[0] - a[0], b[1] - a[1]
+    ll = dx * dx + dy * dy
+    t = 0.0 if ll == 0 else max(0.0, min(1.0, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / ll))
+    return (a[0] + t * dx, a[1] + t * dy)
+
+
 def dist_point_ring(p: Pt, ring: Sequence[Pt]) -> float:
     return min(dist_point_segment(p, ring[i], ring[(i + 1) % len(ring)]) for i in range(len(ring)))
 

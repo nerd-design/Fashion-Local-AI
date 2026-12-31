@@ -24,6 +24,7 @@ SVG = "http://www.w3.org/2000/svg"
 INK = "http://www.inkscape.org/namespaces/inkscape"
 RDF = "http://www.w3.org/1999/02/22-rdf-syntax-ns#"
 SERIF = "http://www.serif.com/"
+AFFINITY = "https://www.affinity.studio/"
 RTVC = C.CONTRACT_NAMESPACE
 NAMESPACES = {"": SVG, "inkscape": INK, "rdf": RDF, "serif": SERIF, "rtvc": RTVC}
 for _p, _u in NAMESPACES.items():
@@ -151,9 +152,9 @@ class _Writer:
                     b = (piece.grainline.end.x, piece.grainline.end.y)
                     d = " ".join([self.line_d([a, b])] + [self.line_d(h) for h in arrowheads(a, b)])
                     self.path(pg, d, hx, f"GRAIN{piece.name}")
-                elif lyr is L.NOTCH and piece.notches:
-                    d = " ".join(self.line_d(list(notch_segment(piece, n))) for n in piece.notches)
-                    self.path(pg, d, hx)
+                elif lyr is L.NOTCH:
+                    for n in piece.notches:
+                        self.path(pg, self.line_d(list(notch_segment(piece, n))), hx)
                 elif lyr is L.DRILL and piece.drill_holes:
                     d = " ".join(
                         self.circle_d((p.x, p.y), DRILL_RADIUS_MM) for p in piece.drill_holes
@@ -332,7 +333,7 @@ def extract_svg(data: bytes, file_name: str) -> tuple[list[RawItem], SourceInfo]
         if tag in _SKIP:
             return
         ctm = G.compose(ctm, _matrix(el.get("transform")))
-        for key in (f"{{{SERIF}}}id", f"{{{INK}}}label", "id"):
+        for key in (f"{{{AFFINITY}}}id", f"{{{SERIF}}}id", f"{{{INK}}}label", "id"):
             raw = el.get(key)
             if not raw:
                 continue
