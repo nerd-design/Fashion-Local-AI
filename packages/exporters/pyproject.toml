@@ -1,0 +1,10 @@
+[project]
+name = "fdx-exporters"
+version = "0.1.0"
+description = "PDF, PDF-compatible AI, DXF and SVG exporters"
+requires-python = ">=3.12"
+dependencies = ["fdx-schema"]
+
+[build-system]
+requires = ["uv_build>=0.14.0,<0.15"]
+build-backend = "uv_build"

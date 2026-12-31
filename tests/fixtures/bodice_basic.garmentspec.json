@@ -1,0 +1,41 @@
+{
+  "schema_version": "garmentspec/0.1",
+  "design_id": "FD-01MB78QN00000G40R40M30E209-R",
+  "name": "Basic bodice block",
+  "description": "Simple rectangular bodice-like front panel with one waist dart. Proof-of-concept garment for the round-trip contract.",
+  "garment_type": "bodice",
+  "size": {
+    "label": "M",
+    "measurements": {
+      "bust": 900.0,
+      "waist": 720.0,
+      "back_length": 420.0,
+      "front_length": 600.0,
+      "shoulder": 125.0
+    }
+  },
+  "colors": [
+    { "hex": "#1F3A5F", "name": "navy", "role": "main" },
+    { "hex": "#F4E9D8", "name": "ecru", "role": "lining" }
+  ],
+  "materials": [
+    {
+      "name": "Cotton poplin",
+      "source": { "kind": "url", "url": "https://example.com/fabrics/cotton-poplin" },
+      "fiber": "100% cotton",
+      "weight_gsm": 110.0,
+      "stretch_pct": 0.0,
+      "shrinkage_pct": 2.0,
+      "color_ref": "navy"
+    },
+    {
+      "name": "Viscose lining",
+      "source": { "kind": "image", "image": { "uri": "fixtures/materials/viscose-lining.jpg", "role": "material" } },
+      "color_ref": "ecru"
+    }
+  ],
+  "reference_images": [
+    { "uri": "fixtures/refs/bodice-front.jpg", "role": "front" }
+  ],
+  "seam_allowance_mm": 10.0
+}

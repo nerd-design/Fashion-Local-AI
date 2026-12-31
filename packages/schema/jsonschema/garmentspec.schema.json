@@ -1,0 +1,359 @@
+{
+  "$defs": {
+    "ColorRole": {
+      "enum": [
+        "main",
+        "accent",
+        "lining",
+        "trim",
+        "thread"
+      ],
+      "title": "ColorRole",
+      "type": "string"
+    },
+    "ColorSpec": {
+      "additionalProperties": false,
+      "properties": {
+        "hex": {
+          "title": "Hex",
+          "type": "string"
+        },
+        "name": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Name"
+        },
+        "role": {
+          "$ref": "#/$defs/ColorRole",
+          "default": "main"
+        }
+      },
+      "required": [
+        "hex"
+      ],
+      "title": "ColorSpec",
+      "type": "object"
+    },
+    "GarmentType": {
+      "enum": [
+        "bodice",
+        "top",
+        "dress",
+        "skirt",
+        "trousers",
+        "jacket",
+        "other"
+      ],
+      "title": "GarmentType",
+      "type": "string"
+    },
+    "ImageRef": {
+      "additionalProperties": false,
+      "properties": {
+        "role": {
+          "$ref": "#/$defs/ImageRole",
+          "default": "mood"
+        },
+        "sha256": {
+          "anyOf": [
+            {
+              "pattern": "^[0-9a-f]{64}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Sha256"
+        },
+        "uri": {
+          "minLength": 1,
+          "title": "Uri",
+          "type": "string"
+        }
+      },
+      "required": [
+        "uri"
+      ],
+      "title": "ImageRef",
+      "type": "object"
+    },
+    "ImageRole": {
+      "enum": [
+        "front",
+        "back",
+        "detail",
+        "mood",
+        "material"
+      ],
+      "title": "ImageRole",
+      "type": "string"
+    },
+    "ImageSource": {
+      "additionalProperties": false,
+      "properties": {
+        "image": {
+          "$ref": "#/$defs/ImageRef"
+        },
+        "kind": {
+          "const": "image",
+          "default": "image",
+          "title": "Kind",
+          "type": "string"
+        }
+      },
+      "required": [
+        "image"
+      ],
+      "title": "ImageSource",
+      "type": "object"
+    },
+    "MaterialSpec": {
+      "additionalProperties": false,
+      "properties": {
+        "color_ref": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "ColorSpec.name in the same spec",
+          "title": "Color Ref"
+        },
+        "fiber": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Fiber"
+        },
+        "name": {
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "shrinkage_pct": {
+          "anyOf": [
+            {
+              "maximum": 100,
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Shrinkage Pct"
+        },
+        "source": {
+          "discriminator": {
+            "mapping": {
+              "image": "#/$defs/ImageSource",
+              "url": "#/$defs/UrlSource"
+            },
+            "propertyName": "kind"
+          },
+          "oneOf": [
+            {
+              "$ref": "#/$defs/ImageSource"
+            },
+            {
+              "$ref": "#/$defs/UrlSource"
+            }
+          ],
+          "title": "Source"
+        },
+        "stretch_pct": {
+          "anyOf": [
+            {
+              "maximum": 100,
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Stretch Pct"
+        },
+        "weight_gsm": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Weight Gsm"
+        }
+      },
+      "required": [
+        "name",
+        "source"
+      ],
+      "title": "MaterialSpec",
+      "type": "object"
+    },
+    "MeasurementName": {
+      "enum": [
+        "bust",
+        "high_bust",
+        "underbust",
+        "waist",
+        "high_hip",
+        "hip",
+        "neck",
+        "shoulder",
+        "across_back",
+        "across_chest",
+        "back_length",
+        "front_length",
+        "armhole",
+        "bicep",
+        "wrist",
+        "sleeve_length",
+        "rise",
+        "inseam",
+        "outseam",
+        "total_length"
+      ],
+      "title": "MeasurementName",
+      "type": "string"
+    },
+    "Size": {
+      "additionalProperties": false,
+      "properties": {
+        "label": {
+          "minLength": 1,
+          "title": "Label",
+          "type": "string"
+        },
+        "measurements": {
+          "additionalProperties": {
+            "exclusiveMinimum": 0,
+            "type": "number"
+          },
+          "propertyNames": {
+            "$ref": "#/$defs/MeasurementName"
+          },
+          "title": "Measurements",
+          "type": "object"
+        }
+      },
+      "required": [
+        "label"
+      ],
+      "title": "Size",
+      "type": "object"
+    },
+    "UrlSource": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "const": "url",
+          "default": "url",
+          "title": "Kind",
+          "type": "string"
+        },
+        "url": {
+          "format": "uri",
+          "minLength": 1,
+          "title": "Url",
+          "type": "string"
+        }
+      },
+      "required": [
+        "url"
+      ],
+      "title": "UrlSource",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "colors": {
+      "items": {
+        "$ref": "#/$defs/ColorSpec"
+      },
+      "title": "Colors",
+      "type": "array"
+    },
+    "description": {
+      "default": "",
+      "title": "Description",
+      "type": "string"
+    },
+    "design_id": {
+      "title": "Design Id",
+      "type": "string"
+    },
+    "garment_type": {
+      "$ref": "#/$defs/GarmentType"
+    },
+    "materials": {
+      "items": {
+        "$ref": "#/$defs/MaterialSpec"
+      },
+      "title": "Materials",
+      "type": "array"
+    },
+    "name": {
+      "minLength": 1,
+      "title": "Name",
+      "type": "string"
+    },
+    "reference_images": {
+      "items": {
+        "$ref": "#/$defs/ImageRef"
+      },
+      "title": "Reference Images",
+      "type": "array"
+    },
+    "schema_version": {
+      "const": "garmentspec/0.1",
+      "default": "garmentspec/0.1",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "seam_allowance_mm": {
+      "default": 10.0,
+      "maximum": 50,
+      "minimum": 0,
+      "title": "Seam Allowance Mm",
+      "type": "number"
+    },
+    "size": {
+      "$ref": "#/$defs/Size"
+    }
+  },
+  "required": [
+    "design_id",
+    "name",
+    "garment_type",
+    "size"
+  ],
+  "title": "GarmentSpec",
+  "type": "object"
+}
