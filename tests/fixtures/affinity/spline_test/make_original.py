@@ -1,4 +1,5 @@
 import sys
+
 from ezdxf.filemanagement import new
 from fdx_schema import curves as K
 
@@ -15,6 +16,7 @@ circle = [
     ((cx, cy - 25), (cx + k, cy - 25), (cx + 25, cy - k), (cx + 25, cy)),
 ]
 
+
 def bezier_spline(msp, spans, layer):
     ctrl = [spans[0][0]]
     for s in spans:
@@ -27,6 +29,7 @@ def bezier_spline(msp, spans, layer):
     if spans[0][0] == spans[-1][3]:
         sp.closed = False  # clamped, ends meet
     return sp
+
 
 for version, name in (("R2018", "spline_test_r2018.dxf"), ("R2000", "spline_test_r2000.dxf")):
     doc = new(version, setup=True)
@@ -42,9 +45,17 @@ for version, name in (("R2018", "spline_test_r2018.dxf"), ("R2000", "spline_test
         pts = K.flatten(spans)
         msp.add_lwpolyline([(x + 300, y) for x, y in pts], dxfattribs={"layer": "LINES"})
     # 50 mm reference square
-    msp.add_lwpolyline([(0, -80), (50, -80), (50, -30), (0, -30)], close=True, dxfattribs={"layer": "REFERENCE"})
-    msp.add_text("50 mm square", dxfattribs={"layer": "REFERENCE", "height": 5}).set_placement((0, -92))
-    msp.add_text("CURVES: SPLINE", dxfattribs={"layer": "CURVES", "height": 5}).set_placement((0, 190))
-    msp.add_text("LINES: polyline", dxfattribs={"layer": "LINES", "height": 5}).set_placement((300, 190))
+    msp.add_lwpolyline(
+        [(0, -80), (50, -80), (50, -30), (0, -30)], close=True, dxfattribs={"layer": "REFERENCE"}
+    )
+    msp.add_text("50 mm square", dxfattribs={"layer": "REFERENCE", "height": 5}).set_placement(
+        (0, -92)
+    )
+    msp.add_text("CURVES: SPLINE", dxfattribs={"layer": "CURVES", "height": 5}).set_placement(
+        (0, 190)
+    )
+    msp.add_text("LINES: polyline", dxfattribs={"layer": "LINES", "height": 5}).set_placement(
+        (300, 190)
+    )
     doc.saveas(f"{out}/{name}")
     print(name, len(list(msp.query("SPLINE"))), "splines")
