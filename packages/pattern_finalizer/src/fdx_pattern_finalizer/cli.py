@@ -11,6 +11,7 @@ from fdx_roundtrip.dxf_io import write_dxf
 from fdx_roundtrip.store import DraftNotFound, LocalDraftStore
 from fdx_roundtrip.svg_io import write_svg
 
+from .finalize import PROFILES, finalize
 from .poc import REPO_ROOT, SLUG, default_out_dir, run_poc
 from .reshape import ReshapeError, apply_parameters
 
@@ -23,6 +24,46 @@ def _assignment(text: str) -> tuple[str, float]:
         return name.strip(), float(value)
     except ValueError as e:
         raise argparse.ArgumentTypeError(f"{name}: {value!r} is not a number") from e
+
+
+def _csv(text: str) -> tuple[str, ...]:
+    return tuple(v.strip() for v in text.split(",") if v.strip())
+
+
+def run_finalize(
+    path: Path,
+    reference: Path | None,
+    out: Path | None,
+    profiles: tuple[str, ...],
+    papers: tuple[str, ...],
+) -> int:
+    from fdx_exporters import DEFAULT_PAPERS
+    from fdx_schema import PatternIR
+
+    if bad := [p for p in profiles if p not in PROFILES]:
+        print(f"error: unknown profile(s) {bad}; use {', '.join(PROFILES)}", file=sys.stderr)
+        return 2
+    ref = PatternIR.model_validate_json(reference.read_text()) if reference else None
+    out = out or REPO_ROOT / "artifacts" / "finalize" / datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ")
+    result = finalize(
+        path.read_bytes(),
+        path.name,
+        out,
+        reference=ref,
+        store=LocalDraftStore.default(),
+        profiles=profiles,
+        papers=papers or DEFAULT_PAPERS,
+    )
+    r = result.report
+    print(f"{result.status.upper()}  {path.name}  (reference: {r.get('reference', 'none')})")
+    for issue in r.get("validation", []):
+        print(f"  {issue['level']}: {issue['message']}")
+    if "error" in r:
+        print(f"  error: {r['error']}")
+    for name, chk in r.get("checks", {}).items():
+        print(f"  {'ok  ' if chk['ok'] else 'FAIL'} {name}")
+    print(f"report: {out / 'report.json'}")
+    return result.exit_code
 
 
 def reshape(design_id: str, values: dict[str, float], out: Path | None) -> int:
@@ -62,8 +103,16 @@ def main(argv: list[str] | None = None) -> int:
     rs.add_argument("design_id")
     rs.add_argument("values", nargs="*", type=_assignment, help="name=value; none lists them")
     rs.add_argument("--out", type=Path, default=None)
+    fin = sub.add_parser("finalize", help="Stage 2: hand-edited SVG/DXF to production files")
+    fin.add_argument("file", type=Path)
+    fin.add_argument("--reference", type=Path, default=None, help="reference PatternIR JSON")
+    fin.add_argument("--out", type=Path, default=None)
+    fin.add_argument("--profile", type=_csv, default=PROFILES, help="aama,astm")
+    fin.add_argument("--paper", type=_csv, default=(), help="a4,letter,a0,roll:914")
     args = parser.parse_args(argv)
 
+    if args.cmd == "finalize":
+        return run_finalize(args.file, args.reference, args.out, args.profile, args.paper)
     if args.cmd == "reshape":
         return reshape(args.design_id, dict(args.values), args.out)
 
