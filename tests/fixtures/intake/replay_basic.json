@@ -1,7 +1,7 @@
 {
   "result": {
-    "name": "Navy Boxy Crop Top",
-    "description": "A cropped, boxy summer top in navy cotton poplin with short sleeves ending above the elbow. The hem has a little extra width so it drapes straight and sits at the high hip. It is lined in ecru.",
+    "name": "Navy Poplin Cropped Top",
+    "description": "A cropped summer top in navy cotton poplin with short sleeves ending above the elbow. The hem sits at the high hip with a little extra hem width for a straight drape. Lined in ecru.",
     "garment_type": "top",
     "choices": [
       {
@@ -13,7 +13,7 @@
       {
         "name": "hem_delta_mm",
         "value": 0.0,
-        "reason": "Nothing in the brief moves the hem from the drafted line beyond the body length.",
+        "reason": "Nothing in the brief moves the hem from the drafted position.",
         "source": "default"
       },
       {
@@ -24,7 +24,7 @@
       },
       {
         "name": "sleeve_len_mm",
-        "value": 350.0,
+        "value": 340.0,
         "reason": "Short sleeves ending above the elbow.",
         "source": "text"
       }
@@ -59,7 +59,9 @@
         "color_id": "c2"
       }
     ],
-    "unsupported": []
+    "unsupported": [
+      "boxy fit (block width is fixed; waist_ease_mm only adds width at the hem)"
+    ]
   },
   "requested_model": "claude-sonnet-5-5",
   "served_model": "claude-sonnet-5-5",
@@ -67,11 +69,11 @@
   "attempts": 1,
   "usage": {
     "input_tokens": 2875,
-    "output_tokens": 496,
-    "cache_write_tokens": 2432,
+    "output_tokens": 517,
+    "cache_write_tokens": 2672,
     "cache_read_tokens": 0
   },
-  "cost_usd": 0.01679,
-  "request_id": "req_011CicLT5bBC5W4bzFSEqJeL",
-  "digest": "8a18dbb78daa26a6a58c13df6b718aa13b1a8b80c7b5564c4c9facaf4e40381e"
+  "cost_usd": 0.0176,
+  "request_id": "req_011CicLaRFKCERsjPxS6FEgV",
+  "digest": "c7cd06607e23fd650d14a7fdb513ed9038d0d4835eeb16b42cb4ab7eee357e85"
 }
