@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN" "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">
+<svg width="100%" height="100%" viewBox="0 0 6825 4028" version="1.1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" xml:space="preserve" xmlns:affinity="https://www.affinity.studio/" style="fill-rule:evenodd;clip-rule:evenodd;stroke-linecap:round;stroke-linejoin:round;stroke-miterlimit:2;">
+    <g id="CURVES" transform="matrix(1,0,0,1,311.663386,2614.343693)">
+        <path id="SPLINE" d="M0,0C472.441,0 905.772,-197.22 1023.882,-669.661C1118.37,-1047.614 1039.37,-1535.433 1122.047,-2007.874" style="fill:none;stroke:rgb(0,0,255);stroke-width:2.95px;"/>
+        <path id="SPLINE1" affinity:id="SPLINE" d="M2657.48,-1003.937C2657.48,-1167.013 2525.281,-1299.213 2362.205,-1299.213C2199.129,-1299.213 2066.929,-1167.013 2066.929,-1003.937C2066.929,-840.861 2199.129,-708.661 2362.205,-708.661C2525.281,-708.661 2657.48,-840.861 2657.48,-1003.937Z" style="fill:none;stroke:rgb(0,0,255);stroke-width:2.95px;"/>
+        <g id="TEXT" transform="matrix(11.811024,0,0,11.811024,0,-2244.094488)">
+            <text kerning="0" x="0px" y="0px" style="font-family:'ArialMT', 'Arial', sans-serif;font-size:6.985px;font-kerning:none;fill:none;stroke:rgb(0,0,255);stroke-width:0.25px;">CU<tspan style="letter-spacing:-0.13px">R</tspan>VES: SPLINE</text>
+        </g>
+    </g>
+    <g id="LINES" transform="matrix(1,0,0,1,311.663386,2614.343693)">
+        <path id="LWPOLYLINE" d="M3543.307,0L3587.249,-0.692L3630.477,-2.768L3672.97,-6.228L3714.705,-11.073L3755.663,-17.301L3795.82,-24.914L3835.155,-33.911L3873.647,-44.291L3911.273,-56.056L3948.013,-69.205L3983.845,-83.738L4018.747,-99.656L4052.697,-116.957L4085.674,-135.642L4117.656,-155.712L4148.622,-177.165L4178.55,-200.003L4207.418,-224.225L4235.204,-249.831L4261.888,-276.821L4287.447,-305.195L4311.86,-334.953L4335.105,-366.096L4357.16,-398.622L4378.005,-432.533L4397.617,-467.827L4415.974,-504.506L4433.055,-542.569L4448.839,-582.016L4463.304,-622.847L4476.428,-665.062L4488.189,-708.661L4504.841,-780.346L4519.539,-853.623L4532.541,-928.423L4544.107,-1004.675L4563.969,-1161.264L4581.201,-1322.835L4597.879,-1488.835L4616.08,-1658.711L4637.88,-1831.908L4650.778,-1919.58L4665.354,-2007.874" style="fill:none;stroke:rgb(255,0,0);stroke-width:2.95px;"/>
+        <path id="LWPOLYLINE1" affinity:id="LWPOLYLINE" d="M6200.787,-1003.937L6199.263,-1034.127L6194.788,-1063.445L6187.512,-1091.743L6177.583,-1118.872L6165.149,-1144.683L6150.359,-1169.028L6133.361,-1191.76L6114.303,-1212.728L6093.335,-1231.786L6070.603,-1248.784L6046.258,-1263.574L6020.446,-1276.008L5993.318,-1285.938L5965.02,-1293.214L5935.702,-1297.688L5905.512,-1299.213L5875.322,-1297.688L5846.003,-1293.214L5817.706,-1285.938L5790.577,-1276.008L5764.766,-1263.574L5740.42,-1248.784L5717.689,-1231.786L5696.72,-1212.728L5677.663,-1191.76L5660.665,-1169.028L5645.874,-1144.683L5633.44,-1118.872L5623.511,-1091.743L5616.235,-1063.445L5611.761,-1034.127L5610.236,-1003.937L5611.761,-973.747L5616.235,-944.429L5623.511,-916.131L5633.44,-889.002L5645.874,-863.191L5660.665,-838.846L5677.663,-816.114L5696.72,-795.146L5717.689,-776.088L5740.42,-759.09L5764.766,-744.3L5790.577,-731.866L5817.706,-721.936L5846.003,-714.66L5875.322,-710.186L5905.512,-708.661L5935.702,-710.186L5965.02,-714.66L5993.318,-721.936L6020.446,-731.866L6046.258,-744.3L6070.603,-759.09L6093.335,-776.088L6114.303,-795.146L6133.361,-816.114L6150.359,-838.846L6165.149,-863.191L6177.583,-889.002L6187.512,-916.131L6194.788,-944.429L6199.263,-973.747L6200.787,-1003.937" style="fill:none;stroke:rgb(255,0,0);stroke-width:2.95px;"/>
+        <g id="TEXT1" affinity:id="TEXT" transform="matrix(11.811024,0,0,11.811024,3543.307087,-2244.094488)">
+            <text kerning="0" x="0px" y="0px" style="font-family:'ArialMT', 'Arial', sans-serif;font-size:6.985px;font-kerning:none;fill:none;stroke:rgb(255,0,0);stroke-width:0.25px;">LINES: polyline</text>
+        </g>
+    </g>
+    <g id="REFERENCE" transform="matrix(1,0,0,1,311.663386,2614.343693)">
+        <rect id="LWPOLYLINE2" affinity:id="LWPOLYLINE" x="0" y="354.331" width="590.551" height="590.551" style="fill:none;stroke:black;stroke-width:2.95px;"/>
+        <g id="TEXT2" affinity:id="TEXT" transform="matrix(11.811024,0,0,11.811024,0,1086.614173)">
+            <text kerning="0" x="0px" y="0px" style="font-family:'ArialMT', 'Arial', sans-serif;font-size:6.985px;font-kerning:none;fill:none;stroke:black;stroke-width:0.25px;">50 mm square</text>
+        </g>
+    </g>
+</svg>

@@ -16,3 +16,14 @@ DXF with default settings.
 | Position | Whole drawing moved by (+26.388, +119.651) mm (page placement) |
 | Line endings | Mixed CR / CRLF, as in the M1 fixtures |
 | Text | Converted to SPLINE / LWPOLYLINE outlines |
+
+`affinity_edited.svg`: the same edited document exported as SVG from Affinity.
+
+| Check | Result |
+|---|---|
+| Curves | Path `C` commands: S-curve 2 cubics, circle 4 cubics (`…Z`). Same edited node as the DXF: (86.689, 56.698) mm |
+| Polylines | Path `L` commands (many nodes) |
+| Units | **300 DPI** (11.811 px/mm), no per-layer matrix scale (the M1 export used 72 DPI). Known ratio `px@300` |
+| Y axis | Flipped (SVG y-down); one translate per layer |
+| Square | `<rect>` 590.551 × 590.551 px = 50.000 mm |
+| Text | Kept as `<text>` (the DXF converts text to outlines) |
