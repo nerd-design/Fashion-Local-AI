@@ -61,5 +61,5 @@ Source: the real Affinity export in [`tests/fixtures/affinity/`](../../tests/fix
 | Topic | Affinity | Decision |
 |---|---|---|
 | DXF curve entity (export) | **SPLINE, degree 3, no fit points, no weights.** Knots `0 0 0 0 1 1 1 2 2 2 … n n n n`: every interior knot is triple, so each span is one exact cubic Bézier. | Reader: split a SPLINE at triple knots into Bézier spans (exact). Other SPLINEs: convert with ezdxf to Béziers. |
-| DXF curve entity (import) | Not yet confirmed. Affinity writes this form, so it is the best guess for what it reads. | Draft DXF writes cubics as the same SPLINE form. `--dxf-curves lines` keeps the polyline fallback. Confirm in M3.6. |
+| DXF curve entity (import) | **Confirmed** ([`spline_test/`](../../tests/fixtures/affinity/spline_test/)): this SPLINE form opens as true curves (3 nodes for 2 spans, 4 nodes for a circle). An edited node comes back in the same form, other points exact. | Draft DXF writes cubics as this SPLINE form. No lines fallback needed. |
 | SVG curves | Path `C` commands; circles as 4 cubics. | Reader keeps `C` segments. |
