@@ -14,7 +14,7 @@ from pathlib import Path
 import pytest
 from fdx_exporters import export_all
 from fdx_pattern_finalizer import validate
-from fdx_roundtrip import bodice_from_spec, compare_ir, read_dxf, read_svg
+from fdx_roundtrip import compare_ir, front_from_spec, read_dxf, read_svg
 from fdx_schema import GarmentSpec, PatternIR
 from fdx_schema import rtvc as C
 
@@ -34,7 +34,7 @@ def reference() -> PatternIR:
     spec = GarmentSpec.model_validate_json(
         (ROOT / "tests/fixtures/bodice_basic.garmentspec.json").read_text()
     )
-    return bodice_from_spec(spec)
+    return front_from_spec(spec)
 
 
 @pytest.mark.parametrize("ext", sorted(CASES))

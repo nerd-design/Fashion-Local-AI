@@ -6,19 +6,21 @@ import argparse
 import sys
 from pathlib import Path
 
+from fdx_roundtrip.store import LocalDraftStore
+
 from .poc import default_out_dir, run_poc
 
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="fdx")
     sub = parser.add_subparsers(dest="cmd", required=True)
-    poc = sub.add_parser("poc", help="run the Milestone 1 round-trip proof of concept")
+    poc = sub.add_parser("poc", help="run the round-trip proof of concept")
     poc.add_argument("--out", type=Path, default=None)
     args = parser.parse_args(argv)
 
     if args.cmd == "poc":
         out = args.out or default_out_dir()
-        report = run_poc(out)
+        report = run_poc(out, store=LocalDraftStore.default())
         s = report["summary"]
         for case in report["cases"]:
             mark = "PASS" if case["passed"] else "FAIL"

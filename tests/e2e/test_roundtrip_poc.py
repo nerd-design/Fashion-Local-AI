@@ -1,4 +1,5 @@
-"""Milestone 1 E2E: every damage scenario round-trips within 0.1 mm and exports cleanly.
+"""Round-trip E2E on the two-piece bodice: every damage scenario round-trips within 0.1 mm and
+exports cleanly; the reference comes from the draft store.
 
 Artifacts: ``artifacts/poc/<timestamp>/`` (inputs, recovered PatternIR, exports, report.json).
 """
@@ -10,6 +11,8 @@ from typing import Any
 
 import pytest
 from fdx_pattern_finalizer.poc import MATRIX, default_out_dir, run_poc
+from fdx_roundtrip import LocalDraftStore
+from fdx_schema import PatternIR
 
 CASE_IDS = [c.id for c in MATRIX]
 
@@ -33,6 +36,20 @@ def test_artifacts_written(poc: tuple[Path, dict[str, Any]]) -> None:
     s0 = out / "cases" / "S0" / "export"
     for ext in ("svg", "pdf", "ai", "dxf"):
         assert (s0 / f"{report['design_id']}.{ext}").stat().st_size > 0
+
+
+def test_two_pieces_and_seams_from_draft_store(poc: tuple[Path, dict[str, Any]]) -> None:
+    out, report = poc
+    draft = LocalDraftStore(out / ".fdx").load(report["design_id"])
+    assert [p.name for p in draft.ir.pieces] == ["FRONT", "BACK"]
+    assert draft.spec is not None and draft.spec.design_id == report["design_id"]
+    for cid in ("S0", "D0"):
+        case = next(c for c in report["cases"] if c["id"] == cid)
+        assert set(case["metrics"]) == {"FRONT", "BACK"}
+        rec = PatternIR.model_validate_json(
+            (out / "cases" / cid / "recovered.patternir.json").read_text()
+        )
+        assert rec.seams == draft.ir.seams
 
 
 def test_baseline_is_exact(poc: tuple[Path, dict[str, Any]]) -> None:

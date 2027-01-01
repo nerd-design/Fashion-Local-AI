@@ -1,9 +1,10 @@
-"""Deterministic proof-of-concept garment: one rectangular bodice-like front panel."""
+"""Deterministic proof-of-concept garment: a rectangular bodice FRONT and BACK, straight edges."""
 
 from __future__ import annotations
 
 from fdx_schema import (
     Contour,
+    EdgeRef,
     GarmentSpec,
     GrainLine,
     InternalKind,
@@ -15,66 +16,119 @@ from fdx_schema import (
     Piece,
     Point,
     Polyline,
+    Seam,
 )
 from fdx_schema.garmentspec import MeasurementName
 
-PIECE = "FRONT"
 WIDTH_MM = 450.0
 DEFAULT_LENGTH_MM = 600.0
+PIECE_GAP_MM = 50.0
+SIDE_NOTCHES_MM = (150.0, 450.0)
+SHOULDER_NOTCH_FROM_SIDE_MM = 350.0
 
 
-def _rect(x0: float, y0: float, x1: float, y1: float, edge_names: list[str] | None) -> Contour:
+def _p(x: float, y: float) -> Point:
+    return Point(x=x, y=y)
+
+
+def _rect(
+    piece: str, x0: float, y0: float, x1: float, y1: float, edge_names: list[str] | None
+) -> Contour:
+    """Counter-clockwise from the lower-left corner: bottom, right, top, left."""
     corners = [(x0, y0), (x1, y0), (x1, y1), (x0, y1)]
     segs = []
     for i, (a, b) in enumerate(zip(corners, corners[1:] + corners[:1], strict=True)):
-        edge = f"{PIECE.lower()}.{edge_names[i]}" if edge_names else None
-        segs.append(LineSeg(start=Point(x=a[0], y=a[1]), end=Point(x=b[0], y=b[1]), edge_id=edge))
+        edge = f"{piece.lower()}.{edge_names[i]}" if edge_names else None
+        segs.append(LineSeg(start=_p(*a), end=_p(*b), edge_id=edge))
     return Contour(segments=segs)
 
 
-def bodice_from_spec(spec: GarmentSpec) -> PatternIR:
-    """Sewing line ``450 x front_length`` mm, cut line = sewing line + seam allowance.
+def _length(spec: GarmentSpec) -> float:
+    return spec.size.measurements.get(MeasurementName.FRONT_LENGTH, DEFAULT_LENGTH_MM)
 
-    Layout starts at (0, 0): the cut line's lower-left corner is the IR origin, which places the
-    RTVC calibration square in its fixed slot below-left of the artwork.
-    """
+
+def _front(spec: GarmentSpec) -> Piece:
+    """Cut line lower-left at (0, 0). Side seam on the right, centre front on the left."""
     sa = spec.seam_allowance_mm
-    length = spec.size.measurements.get(MeasurementName.FRONT_LENGTH, DEFAULT_LENGTH_MM)
     x0, y0 = sa, sa
-    x1, y1 = x0 + WIDTH_MM, y0 + length
+    x1, y1 = x0 + WIDTH_MM, y0 + _length(spec)
     cx = (x0 + x1) / 2
-
-    def p(x: float, y: float) -> Point:
-        return Point(x=x, y=y)
-
     dart_x = x0 + WIDTH_MM * 0.75
-    piece = Piece(
-        name=PIECE,
+    return Piece(
+        name="FRONT",
         cut_count=2,
         mirrored=True,
-        outline=_rect(x0, y0, x1, y1, ["hem", "side", "top", "cf"]),
-        cut_line=_rect(0.0, 0.0, x1 + sa, y1 + sa, None),
+        outline=_rect("FRONT", x0, y0, x1, y1, ["hem", "side", "top", "cf"]),
+        cut_line=_rect("FRONT", 0.0, 0.0, x1 + sa, y1 + sa, None),
         seam_allowance_mm=sa,
-        grainline=GrainLine(start=p(cx, y0 + 100), end=p(cx, y0 + 500)),
+        grainline=GrainLine(start=_p(cx, y0 + 100), end=_p(cx, y0 + 500)),
         notches=[
-            Notch(position=p(x1, y0 + 150), edge_id="front.side"),
-            Notch(position=p(x1, y0 + 450), edge_id="front.side"),
-            Notch(position=p(x0, y0 + 150), edge_id="front.cf"),
-            Notch(position=p(x0, y0 + 450), edge_id="front.cf"),
-            Notch(position=p(x0 + 100, y1), edge_id="front.top"),
+            *(Notch(position=_p(x1, y0 + d), edge_id="front.side") for d in SIDE_NOTCHES_MM),
+            Notch(position=_p(x0, y0 + 150), edge_id="front.cf"),
+            Notch(position=_p(x0, y0 + 450), edge_id="front.cf"),
+            Notch(position=_p(x1 - SHOULDER_NOTCH_FROM_SIDE_MM, y1), edge_id="front.top"),
         ],
-        drill_holes=[p(dart_x, y0 + 130)],
+        drill_holes=[_p(dart_x, y0 + 130)],
         internal_lines=[
             InternalLine(
                 name="waist_dart",
                 kind=InternalKind.DART,
                 line=Polyline(
-                    points=[p(dart_x - 22.5, y0), p(dart_x, y0 + 140), p(dart_x + 22.5, y0)]
+                    points=[_p(dart_x - 22.5, y0), _p(dart_x, y0 + 140), _p(dart_x + 22.5, y0)]
                 ),
             )
         ],
         labels=[
-            Label(text=f"{PIECE} - CUT 2 - MIRRORED", position=p(cx - 80, y0 + 300), height_mm=10)
+            Label(text="FRONT - CUT 2 - MIRRORED", position=_p(cx - 80, y0 + 300), height_mm=10)
         ],
     )
-    return PatternIR(design_id=spec.design_id, pieces=[piece])
+
+
+def _back(spec: GarmentSpec, left_mm: float) -> Piece:
+    """Right of FRONT. Side seam on the left (facing FRONT.side), centre back on the right."""
+    sa = spec.seam_allowance_mm
+    x0, y0 = left_mm + sa, sa
+    x1, y1 = x0 + WIDTH_MM, y0 + _length(spec)
+    cx = (x0 + x1) / 2
+    return Piece(
+        name="BACK",
+        cut_count=2,
+        mirrored=True,
+        outline=_rect("BACK", x0, y0, x1, y1, ["hem", "cb", "top", "side"]),
+        cut_line=_rect("BACK", left_mm, 0.0, x1 + sa, y1 + sa, None),
+        seam_allowance_mm=sa,
+        grainline=GrainLine(start=_p(cx, y0 + 100), end=_p(cx, y0 + 500)),
+        notches=[
+            *(Notch(position=_p(x0, y0 + d), edge_id="back.side") for d in SIDE_NOTCHES_MM),
+            Notch(position=_p(x0 + SHOULDER_NOTCH_FROM_SIDE_MM, y1), edge_id="back.top"),
+        ],
+        labels=[
+            Label(text="BACK - CUT 2 - MIRRORED", position=_p(cx - 80, y0 + 300), height_mm=10)
+        ],
+    )
+
+
+def _seam(front_edge: str, back_edge: str) -> Seam:
+    return Seam(
+        a=EdgeRef(piece="FRONT", edge_id=f"front.{front_edge}"),
+        b=EdgeRef(piece="BACK", edge_id=f"back.{back_edge}"),
+    )
+
+
+def front_from_spec(spec: GarmentSpec) -> PatternIR:
+    """The one-piece M1 draft (the Affinity fixtures were made from it)."""
+    return PatternIR(design_id=spec.design_id, pieces=[_front(spec)])
+
+
+def bodice_from_spec(spec: GarmentSpec) -> PatternIR:
+    """FRONT + BACK with side and shoulder seams and matching notches.
+
+    Layout starts at (0, 0): the FRONT cut line's lower-left corner is the IR origin, which places
+    the RTVC calibration square in its fixed slot below-left of the artwork.
+    """
+    left = WIDTH_MM + 2 * spec.seam_allowance_mm + PIECE_GAP_MM
+    return PatternIR(
+        design_id=spec.design_id,
+        pieces=[_front(spec), _back(spec, left)],
+        seams=[_seam("side", "side"), _seam("top", "top")],
+    )

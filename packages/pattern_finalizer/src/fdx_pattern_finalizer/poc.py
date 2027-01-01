@@ -1,4 +1,4 @@
-"""Milestone 1 proof of concept: generate, damage, re-ingest, compare, validate, export."""
+"""Round-trip proof of concept: generate, store, damage, re-ingest, compare, validate, export."""
 
 from __future__ import annotations
 
@@ -12,6 +12,7 @@ from fdx_exporters import export_all
 from fdx_roundtrip import IngestError, bodice_from_spec, compare_ir, read_dxf, read_svg
 from fdx_roundtrip.dxf_io import write_dxf
 from fdx_roundtrip.simulate import apply_scenarios
+from fdx_roundtrip.store import DraftStore, LocalDraftStore
 from fdx_roundtrip.svg_io import write_svg
 from fdx_schema import GarmentSpec, PatternIR
 from fdx_schema import rtvc as C
@@ -20,7 +21,7 @@ from .validate import validate
 
 REPO_ROOT = Path(__file__).resolve().parents[4]
 FIXTURE = REPO_ROOT / "tests/fixtures/bodice_basic.garmentspec.json"
-SLUG = "front-bodice"
+SLUG = "bodice"
 REEXPORT_TOLERANCE_MM = 1e-3
 
 
@@ -177,11 +178,17 @@ def run_case(case: Case, ir: PatternIR, originals: dict[str, bytes], out: Path) 
 
 
 def run_poc(
-    out: Path, fixture: Path = FIXTURE, matrix: tuple[Case, ...] = MATRIX
+    out: Path,
+    fixture: Path = FIXTURE,
+    matrix: tuple[Case, ...] = MATRIX,
+    store: DraftStore | None = None,
 ) -> dict[str, Any]:
+    """Stage 1 saves the draft to ``store``; every case re-ingests against the stored reference."""
     out.mkdir(parents=True, exist_ok=True)
+    store = store if store is not None else LocalDraftStore(out / ".fdx")
     spec = GarmentSpec.model_validate_json(fixture.read_text())
-    ir = bodice_from_spec(spec)
+    store.save(bodice_from_spec(spec), spec)
+    ir = store.load(spec.design_id).ir
     originals = {"svg": write_svg(ir), "dxf": write_dxf(ir)}
     orig_dir = out / "original"
     orig_dir.mkdir(exist_ok=True)
