@@ -262,11 +262,25 @@ def _ring_dev(a: Sequence[G.Pt], b: Sequence[G.Pt]) -> float:
     )
 
 
+def curve_chord_dev(found: Sequence[G.Pt], contour: Contour) -> float:
+    """Largest distance from a written polyline ring (vertices and chord midpoints, where a
+    chord is farthest from its arc) to the exact IR curves."""
+    segs = [q.pts() for q in contour.segments]
+    ring = list(found)
+    probes = ring + [
+        ((a[0] + b[0]) / 2, (a[1] + b[1]) / 2)
+        for a, b in zip(ring, ring[1:] + ring[:1], strict=True)
+    ]
+    return max(K.distance(segs, q, near=1.0) for q in probes)
+
+
 def _nearest_dev(found: Sequence[G.Pt], want: Sequence[G.Pt]) -> float:
     return max((min(G.dist(w, f) for f in found) for w in want), default=0.0)
 
 
-def _check_piece(f: AamaPiece, p: Piece, issues: list[str]) -> dict[str, float]:
+def _check_piece(
+    f: AamaPiece, p: Piece, issues: list[str], chords: list[float]
+) -> dict[str, float]:
     dev: dict[str, float] = {}
     name = p.name
     if bad := sorted(set(f.layers) - PIECE_LAYERS):
@@ -276,10 +290,15 @@ def _check_piece(f: AamaPiece, p: Piece, issues: list[str]) -> dict[str, float]:
         return dev
     boundary = f.boundaries[0]
     dev["boundary"] = _ring_dev(boundary, _ring(p.cut_line or p.outline))
+    chord = curve_chord_dev(boundary, p.cut_line or p.outline)
+    if chord > K.FLATTEN_TOLERANCE_MM + 1e-6:
+        issues.append(f"{name}: cut line is {chord:.4f} mm from the true curve")
     if len(f.sew_lines) != 1:
         issues.append(f"{name}: needs exactly one closed layer-14 sew line")
     else:
         dev["sew"] = _ring_dev(f.sew_lines[0], _ring(p.outline))
+        chord = max(chord, curve_chord_dev(f.sew_lines[0], p.outline))
+    chords.append(chord)
     if len(f.notches) != len(p.notches):
         issues.append(f"{name}: {len(f.notches)} notch lines, expected {len(p.notches)}")
     on_boundary: list[G.Pt] = []
@@ -349,9 +368,10 @@ def check_production_dxf(data: bytes, ir: PatternIR, profile: Profile = "aama") 
             f"blocks {sorted(f.pieces)} do not match pieces {[p.name for p in ir.pieces]}"
         )
     devs: dict[str, dict[str, float]] = {}
+    chords: list[float] = []
     for p in ir.pieces:
         if p.name in f.pieces:
-            devs[p.name] = _check_piece(f.pieces[p.name], p, issues)
+            devs[p.name] = _check_piece(f.pieces[p.name], p, issues, chords)
     max_dev = max((v for d in devs.values() for v in d.values()), default=math.inf)
     if max_dev > C.TOLERANCE_MM:
         issues.append(f"read-back deviates {max_dev:.4f} mm > {C.TOLERANCE_MM} mm")
@@ -360,6 +380,7 @@ def check_production_dxf(data: bytes, ir: PatternIR, profile: Profile = "aama") 
         "dxfversion": f.dxfversion,
         "audit_errors": f.audit_errors,
         "max_dev_mm": max_dev,
+        "curve_chord_mm": round(max(chords, default=0.0), 6),
         "metrics": devs,
         "issues": issues,
         "ok": not issues,

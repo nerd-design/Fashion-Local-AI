@@ -144,6 +144,28 @@ def _project_cubic(c: Cubic, p: Pt) -> float:
     return (lo + hi) / 2
 
 
+def distance(segs: Sequence[Seg], p: Pt, near: float = math.inf) -> float:
+    """Distance from ``p`` to the edge (no arc length: fast). Segments whose control box is
+    farther than ``near`` are skipped."""
+    best = math.inf
+    for seg in segs:
+        xs, ys = [q[0] for q in seg], [q[1] for q in seg]
+        lim = min(best, near)
+        if (
+            p[0] < min(xs) - lim
+            or p[0] > max(xs) + lim
+            or p[1] < min(ys) - lim
+            or p[1] > max(ys) + lim
+        ):
+            continue
+        if len(seg) == 2:
+            d = _dist(p, _project_line(seg[0], seg[1], p)[1])
+        else:
+            d = _dist(p, bezier(seg, _project_cubic(seg, p)))  # type: ignore[arg-type]
+        best = min(best, d)
+    return best
+
+
 def project(segs: Sequence[Seg], p: Pt) -> tuple[float, float, Pt]:
     """Closest point on the edge: ``(arc distance from start, distance to p, point)``."""
     best: tuple[float, float, Pt] | None = None

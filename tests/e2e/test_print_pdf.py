@@ -41,6 +41,7 @@ def test_print_pdf(ir: PatternIR, spec: GarmentSpec, paper: str) -> None:
     report = check_print_pdf(data, ir, paper)
     (OUT / f"report-{paper.replace(':', '')}.json").write_text(json.dumps(report, indent=2))
     assert report["ok"], report["issues"]
+    assert report["curve_dev_mm"] <= 1e-3  # native curves: polylines would be ~0.05 mm off
     assert write_print_pdf(ir, paper, spec) == data
 
 

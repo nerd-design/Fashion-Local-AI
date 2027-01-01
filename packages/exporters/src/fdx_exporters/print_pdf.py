@@ -18,7 +18,8 @@ from typing import Any
 
 from fdx_roundtrip import geom as G
 from fdx_roundtrip.layout import arrowheads
-from fdx_schema import CubicSeg, GarmentSpec, PatternIR, Piece
+from fdx_schema import Contour, CubicSeg, GarmentSpec, LineSeg, PatternIR, Piece
+from fdx_schema import curves as K
 from pypdf import PdfReader
 
 from .aama import notch_lines
@@ -341,6 +342,18 @@ class _Ops(list[str]):
         self.extend(f"{_n(x)} {_n(y)} l" for x, y in pts[1:])
         self.append("h S" if closed else "S")
 
+    def contour(self, c: Contour) -> None:
+        """Closed path with native Bezier curves (``c`` operators)."""
+        first = c.segments[0].start
+        self.append(f"{_n(first.x)} {_n(first.y)} m")
+        for s in c.segments[:-1] + ([] if isinstance(c.segments[-1], LineSeg) else c.segments[-1:]):
+            if isinstance(s, CubicSeg):
+                pts = (s.c1, s.c2, s.end)
+                self.append(" ".join(f"{_n(q.x)} {_n(q.y)}" for q in pts) + " c")
+            else:
+                self.append(f"{_n(s.end.x)} {_n(s.end.y)} l")
+        self.append("h S")
+
     def rect(self, x: float, y: float, w: float, h: float, op: str = "S") -> None:
         self.append(f"{_n(x)} {_n(y)} {_n(w)} {_n(h)} re {op}")
 
@@ -373,10 +386,10 @@ def _piece_ops(p: Piece, layer: str, design_id: str, spec: GarmentSpec | None) -
     o = _Ops()
     if layer == "CUT":
         o.append(f"{_n(CUT_W)} w [] 0 d")
-        o.line(_ring_dense(p.cut_line or p.outline), closed=True)
+        o.contour(p.cut_line or p.outline)
     elif layer == "SEW":
         o.append(f"{_n(SEW_W)} w [3 1.5] 0 d")
-        o.line(_ring_dense(p.outline), closed=True)
+        o.contour(p.outline)
     elif layer == "NOTCH":
         o.append(f"{_n(CUT_W)} w [] 0 d")
         for a, b in notch_lines(p):
@@ -406,6 +419,9 @@ def _piece_ops(p: Piece, layer: str, design_id: str, spec: GarmentSpec | None) -
         for i, t in enumerate(_label_lines(p, design_id, spec)):
             o.text(t, (at[0], at[1] - i * 9), 7 if i == 0 else 5)
     return o
+
+
+CURVE_TOL_MM = 0.05
 
 
 def _ring_dense(c: Any) -> list[G.Pt]:
@@ -627,6 +643,49 @@ def _samples(poly: Sequence[G.Pt], step: float = 5.0) -> list[G.Pt]:
     return pts
 
 
+def _layer_paths(form: str, layer: str) -> list[list[K.Seg]]:
+    """Closed paths per placement block in one layer of the pattern form (piece mm)."""
+    tag = f"/OC /OC{PRINT_LAYERS.index(layer) + 1} BDC"
+    inside = False
+    blocks: list[list[K.Seg]] = []
+    start = pen = (0.0, 0.0)
+    for ln in form.splitlines():
+        if ln == tag:
+            inside = True
+            continue
+        if not inside:
+            continue
+        if ln == "EMC":
+            break
+        t = ln.split()
+        if ln.startswith("q ") and t[-1] == "cm":
+            blocks.append([])
+        elif t and t[-1] == "m":
+            start = pen = (float(t[0]), float(t[1]))
+        elif t and t[-1] == "l":
+            q = (float(t[0]), float(t[1]))
+            blocks[-1].append((pen, q))
+            pen = q
+        elif t and t[-1] == "c":
+            v = [float(x) for x in t[:6]]
+            q = (v[4], v[5])
+            blocks[-1].append((pen, (v[0], v[1]), (v[2], v[3]), q))
+            pen = q
+        elif ln == "h S" and G.dist(pen, start) > 0:
+            blocks[-1].append((pen, start))
+    return blocks
+
+
+def _curve_dev(found: list[K.Seg], want: Contour) -> float:
+    """Largest control-point distance, segment by segment (a bound on the curve distance)."""
+    segs = [q.pts() for q in want.segments]
+    if len(found) != len(segs) or any(len(a) != len(b) for a, b in zip(found, segs, strict=True)):
+        return math.inf
+    return max(
+        G.dist(p, q) for a, b in zip(found, segs, strict=True) for p, q in zip(a, b, strict=True)
+    )
+
+
 def check_print_pdf(data: bytes, ir: PatternIR, paper: str = "a4") -> dict[str, Any]:
     """Page sizes, coverage of every piece by the tile windows, 10 mm overlaps, layers and
     ``/PrintScaling /None``."""
@@ -680,6 +739,21 @@ def check_print_pdf(data: bytes, ir: PatternIR, paper: str = "a4") -> dict[str, 
                 overlaps.add(b[3] - a[1])
     if any(abs(v - OVERLAP_MM) > EPS_MM for v in overlaps):
         issues.append(f"tile overlaps {sorted(overlaps)} mm, expected {OVERLAP_MM}")
+    res0: Any = reader.pages[0]["/Resources"]
+    form_obj: Any = res0["/XObject"]["/P"].get_object()
+    form = form_obj.get_data().decode("latin-1")
+    curve_dev = 0.0
+    for layer in ("CUT", "SEW"):
+        blocks = _layer_paths(form, layer)
+        if len(blocks) != len(plan.placements):
+            issues.append(f"{layer}: {len(blocks)} piece paths, expected {len(plan.placements)}")
+            continue
+        for pl, found in zip(plan.placements, blocks, strict=True):
+            piece = ir.piece(pl.name)
+            want = piece.outline if layer == "SEW" else (piece.cut_line or piece.outline)
+            curve_dev = max(curve_dev, _curve_dev(found, want))
+    if curve_dev > CURVE_TOL_MM:
+        issues.append(f"piece outlines deviate {curve_dev:.4f} mm from the IR curves")
     return {
         "paper": paper,
         "pages": len(reader.pages),
@@ -687,6 +761,7 @@ def check_print_pdf(data: bytes, ir: PatternIR, paper: str = "a4") -> dict[str, 
         "skipped": [t.label for t in plan.skipped],
         "grid": [plan.rows, plan.cols],
         "page_mm": [round(v, 2) for v in plan.page_mm],
+        "curve_dev_mm": round(curve_dev, 6),
         "ok": not issues,
         "issues": issues,
     }
