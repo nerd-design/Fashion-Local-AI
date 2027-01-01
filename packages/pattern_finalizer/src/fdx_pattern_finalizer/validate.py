@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import math
 import re
 from collections.abc import Iterable
 from dataclasses import asdict, dataclass
@@ -9,7 +10,7 @@ from typing import Any, Literal
 
 import numpy as np
 import shapely
-from fdx_schema import PatternIR, Piece, Seam
+from fdx_schema import CubicSeg, PatternIR, Piece, Seam
 from fdx_schema import curves as K
 from fdx_schema import rtvc as C
 from shapely.geometry import Point, Polygon
@@ -81,12 +82,19 @@ def _check_seam(ir: PatternIR, s: Seam) -> list[Issue]:
     la, lb = K.edge_length(ea), K.edge_length(eb)
     out: list[Issue] = []
     if abs(lb - la - s.ease_mm) > s.tolerance_mm:
+        eased = s.ease_mm != 0
         out.append(
             Issue(
                 "error",
-                "seam_length",
-                f"seam {name}: {s.b.edge_id} is {lb - la:+.2f} mm longer than {s.a.edge_id} "
-                f"({la:.2f} vs {lb:.2f} mm; ease {s.ease_mm:+.2f} ± {s.tolerance_mm} mm)",
+                "ease_out_of_range" if eased else "seam_length",
+                (
+                    f"seam {name}: {s.b.edge_id} has {lb - la:+.2f} mm of ease over "
+                    f"{s.a.edge_id}, planned {s.ease_mm:+.2f} ± {s.tolerance_mm} mm "
+                    f"({la:.2f} vs {lb:.2f} mm)"
+                )
+                if eased
+                else f"seam {name}: {s.b.edge_id} is {lb - la:+.2f} mm longer than "
+                f"{s.a.edge_id} ({la:.2f} vs {lb:.2f} mm; limit ± {s.tolerance_mm} mm)",
                 seam=name,
                 measured=round(lb - la, 6),
                 expected=s.ease_mm,
@@ -125,8 +133,36 @@ def _check_seam(ir: PatternIR, s: Seam) -> list[Issue]:
     return out
 
 
+KINK_DEG = 10.0
+
+
+def _kinks(p: Piece) -> list[Issue]:
+    """Tangent breaks inside one edge (a cusp where a smooth curve was expected)."""
+    out = []
+    for e, chain in p.outline.edges():
+        for a, b in zip(chain, chain[1:], strict=False):
+            if not (isinstance(a, CubicSeg) or isinstance(b, CubicSeg)):
+                continue
+            u, v = K.tangent_out(a.pts()), K.tangent_in(b.pts())
+            turn = math.degrees(math.atan2(u[0] * v[1] - u[1] * v[0], u[0] * v[0] + u[1] * v[1]))
+            if abs(turn) > KINK_DEG:
+                out.append(
+                    Issue(
+                        "warning",
+                        "curve_kink",
+                        f"{p.name}: {e} has a {abs(turn):.1f}° kink at "
+                        f"({b.start.x:.1f}, {b.start.y:.1f})",
+                        piece=p.name,
+                        edge=e,
+                        measured=round(abs(turn), 3),
+                        expected=0.0,
+                    )
+                )
+    return out
+
+
 def _check_piece(p: Piece) -> list[Issue]:
-    out: list[Issue] = []
+    out: list[Issue] = _kinks(p)
 
     def err(code: str, msg: str, **kw: Any) -> None:
         out.append(Issue("error", code, f"{p.name}: {msg}", piece=p.name, **kw))

@@ -68,12 +68,27 @@ def test_finalize_affinity_fixture(ext: str, spec: GarmentSpec, store: LocalDraf
     assert store.load(spec.design_id).base.provenance.source == "reingested"
 
 
+SIDE, CAP_FRONT = "front.side<->back.side", "front.armhole<->sleeve.cap_front"
+
+
 @pytest.mark.parametrize(
-    ("edit", "ext", "code"),
-    [("V1", "svg", "seam_length"), ("V2", "dxf", "notch_count"), ("V3", "svg", "notch_match")],
+    ("edit", "ext", "code", "seam"),
+    [
+        ("V1", "svg", "seam_length", SIDE),
+        ("V2", "dxf", "notch_count", SIDE),
+        ("V3", "svg", "notch_match", SIDE),
+        ("V4", "dxf", "ease_out_of_range", CAP_FRONT),
+        ("V5", "svg", "notch_match", CAP_FRONT),
+    ],
 )
 def test_finalize_rejects_broken_seams(
-    edit: str, ext: str, code: str, spec: GarmentSpec, store: LocalDraftStore, tmp_path: Path
+    edit: str,
+    ext: str,
+    code: str,
+    seam: str,
+    spec: GarmentSpec,
+    store: LocalDraftStore,
+    tmp_path: Path,
 ) -> None:
     draft = bodice_from_spec(spec)
     store.save(draft, spec)
@@ -86,9 +101,30 @@ def test_finalize_rejects_broken_seams(
     report = json.loads((out / "report.json").read_text())
     assert report["status"] == "rejected"
     hits = [i for i in report["validation"] if i["level"] == "error" and i["code"] == code]
-    assert hits and hits[0]["seam"] == "front.side<->back.side"
+    assert hits and hits[0]["seam"] == seam
     assert [p.name for p in out.iterdir()] == ["report.json"]
     assert store.load(draft.design_id).base == draft
+
+
+def test_finalize_accepts_curve_edit(
+    spec: GarmentSpec, store: LocalDraftStore, tmp_path: Path
+) -> None:
+    """V6: the designer makes the back cap fuller but keeps its length; Stage 2 accepts it."""
+    draft = bodice_from_spec(spec)
+    store.save(draft, spec)
+    edited = EDITS["V6"](draft)
+    src = tmp_path / f"{draft.design_id}__bodice.dxf"
+    src.write_bytes(write_dxf(edited))
+    out = OUT / "accepted-V6"
+    assert main(["finalize", str(src), "--out", str(out), "--paper", "a0"]) == 0
+    report = json.loads((out / "report.json").read_text())
+    assert report["status"] == "finalized"
+    assert not [i for i in report["validation"] if i["level"] == "error"]
+    assert all(c["ok"] for c in report["checks"].values()), report["checks"]
+    cap = store.load(draft.design_id).base.piece("SLEEVE").outline.edge("sleeve.cap_back")
+    assert [(q.start.x, q.start.y) for q in cap] != [
+        (q.start.x, q.start.y) for q in draft.piece("SLEEVE").outline.edge("sleeve.cap_back")
+    ]
 
 
 def test_finalize_bodice_with_sleeve(

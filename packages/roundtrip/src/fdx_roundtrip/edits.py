@@ -8,7 +8,8 @@ from __future__ import annotations
 from collections.abc import Callable
 from typing import Any
 
-from fdx_schema import PatternIR
+from fdx_schema import Contour, CubicSeg, LineSeg, PatternIR, Point
+from fdx_schema import curves as K
 
 Edit = Callable[[PatternIR], PatternIR]
 SHIFT_MM = 5.0
@@ -65,8 +66,102 @@ def _move_front_side_notch(ir: PatternIR) -> PatternIR:
     return _replace_piece(ir, "FRONT", move)
 
 
+DEEPEN_MM = 8.0
+NOTCH_SLIDE_MM = 4.0
+
+
+def _model(q: K.Seg, edge_id: str) -> LineSeg | CubicSeg:
+    pts = [Point(x=x, y=y) for x, y in q]
+    if len(pts) == 2:
+        return LineSeg(start=pts[0], end=pts[1], edge_id=edge_id)
+    return CubicSeg(start=pts[0], c1=pts[1], c2=pts[2], end=pts[3], edge_id=edge_id)
+
+
+def _redraw_edge(
+    ir: PatternIR, piece: str, edge_id: str, fn: Callable[[list[K.Seg]], list[K.Seg]]
+) -> PatternIR:
+    """Replace one edge's segments; its notches stay at the same arc distance (the designer
+    moves them with the curve) and the cut line is redrawn."""
+    p = ir.piece(piece)
+    old = p.outline.edge_pts(edge_id)
+    new = fn(old)
+    segs = []
+    for e, chain in p.outline.edges():
+        segs += [_model(q, e) for q in new] if e == edge_id else chain
+    outline = Contour(segments=segs)
+    notches = []
+    for n in p.notches:
+        if n.edge_id == edge_id:
+            s = K.project(old, (n.position.x, n.position.y))[0]
+            x, y = K.point_at(new, s)
+            n = n.model_copy(update={"position": Point(x=x, y=y)})
+        notches.append(n)
+    cut = outline.offset(p.seam_allowance_mm) if p.cut_line is not None else None
+    piece_new = p.model_copy(update={"outline": outline, "cut_line": cut, "notches": notches})
+    pieces = [piece_new if q.name == piece else q for q in ir.pieces]
+    return PatternIR.model_validate(ir.model_copy(update={"pieces": pieces}).model_dump())
+
+
+def _move_joint(chain: list[K.Seg], k: int, d: K.Pt) -> list[K.Seg]:
+    """Move the node between cubic ``k`` and ``k + 1`` with both its handles (stays smooth)."""
+    out = [list(q) for q in chain]
+
+    def mv(p: K.Pt) -> K.Pt:
+        return (p[0] + d[0], p[1] + d[1])
+
+    out[k][2], out[k][3] = mv(out[k][2]), mv(out[k][3])
+    out[k + 1][0], out[k + 1][1] = mv(out[k + 1][0]), mv(out[k + 1][1])
+    return [tuple(q) for q in out]  # type: ignore[misc]
+
+
+def _deepen_front_armhole(ir: PatternIR) -> PatternIR:
+    """V4: scoop the FRONT armhole 8 mm deeper (toward centre front): the armhole gets longer,
+    so the sleeve cap no longer has its planned ease."""
+    return _redraw_edge(
+        ir, "FRONT", "front.armhole", lambda c: _move_joint(c, 0, (-DEEPEN_MM, 0.0))
+    )
+
+
+def _slide_cap_notch(ir: PatternIR) -> PatternIR:
+    """V5: slide the front sleeve-cap notch 4 mm along the curve."""
+    p = ir.piece("SLEEVE")
+    edge = p.outline.edge_pts("sleeve.cap_front")
+
+    def move(data: dict[str, Any]) -> None:
+        n = next(n for n in data["notches"] if n["edge_id"] == "sleeve.cap_front")
+        s = K.project(edge, (n["position"]["x"], n["position"]["y"]))[0]
+        n["position"]["x"], n["position"]["y"] = K.point_at(edge, s + NOTCH_SLIDE_MM)
+
+    return _replace_piece(ir, "SLEEVE", move)
+
+
+def _reshape_cap_same_length(ir: PatternIR) -> PatternIR:
+    """V6: make the back sleeve cap fuller (its middle node moves out) and shorten the underarm
+    handle so the cap keeps its length: a valid edit that must finalize."""
+
+    def redraw(chain: list[K.Seg]) -> list[K.Seg]:
+        want = K.edge_length(chain)
+        moved = _move_joint(chain, 0, (6.0, 4.0))
+        a = moved[0]
+
+        def with_handle(f: float) -> list[K.Seg]:
+            c1 = (a[0][0] + f * (a[1][0] - a[0][0]), a[0][1] + f * (a[1][1] - a[0][1]))
+            return [(a[0], c1, a[2], a[3]), *moved[1:]]  # type: ignore[misc]
+
+        lo, hi = 0.05, 3.0
+        for _ in range(60):
+            mid = (lo + hi) / 2
+            lo, hi = (mid, hi) if K.edge_length(with_handle(mid)) < want else (lo, mid)
+        return with_handle((lo + hi) / 2)
+
+    return _redraw_edge(ir, "SLEEVE", "sleeve.cap_back", redraw)
+
+
 EDITS: dict[str, Edit] = {
     "V1": _lengthen_back,
     "V2": _drop_back_side_notch,
     "V3": _move_front_side_notch,
+    "V4": _deepen_front_armhole,
+    "V5": _slide_cap_notch,
+    "V6": _reshape_cap_same_length,
 }
