@@ -1,0 +1,30 @@
+{
+  "result": {
+    "name": "Cropped boxy summer top",
+    "description": "A cropped, boxy top in navy cotton poplin with short sleeves above the elbow. The hem sits at the high hip with a little extra room so it hangs straight.",
+    "garment_type": "top",
+    "choices": [
+      { "name": "body_length_mm", "value": 520.0, "reason": "\"Cropped\" with a hem at the high hip is shorter than the block.", "source": "text" },
+      { "name": "hem_delta_mm", "value": 0.0, "reason": "Length is set by body_length_mm; no extra hem change asked.", "source": "default" },
+      { "name": "waist_ease_mm", "value": 24.0, "reason": "\"A little extra room at the hem\" so it drapes straight.", "source": "text" },
+      { "name": "sleeve_len_mm", "value": 320.0, "reason": "Short sleeves that end above the elbow.", "source": "text" }
+    ],
+    "colors": [
+      { "id": "c1", "role": "main", "name": "navy" },
+      { "id": "c2", "role": "lining", "name": "ecru" }
+    ],
+    "materials": [
+      { "name": "Cotton poplin", "fiber": "100% cotton", "weight_gsm": 110.0, "stretch_pct": null, "shrinkage_pct": null, "color_id": "c1" },
+      { "name": "Viscose lining", "fiber": null, "weight_gsm": null, "stretch_pct": null, "shrinkage_pct": null, "color_id": "c2" }
+    ],
+    "unsupported": ["boxy fit through the bust (width is fixed)"]
+  },
+  "requested_model": "claude-sonnet-5-5",
+  "served_model": "claude-sonnet-5-5",
+  "fallback_used": false,
+  "attempts": 1,
+  "usage": { "input_tokens": 0, "output_tokens": 0, "cache_write_tokens": 0, "cache_read_tokens": 0 },
+  "cost_usd": null,
+  "request_id": null,
+  "digest": "synthetic"
+}

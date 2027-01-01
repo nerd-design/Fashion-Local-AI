@@ -10,9 +10,15 @@ from pathlib import Path
 from pydantic import BaseModel
 
 from .garmentspec import GarmentSpec
+from .intake import DesignBrief, IntakeResult
 from .patternir import PatternIR
 
-MODELS: dict[str, type[BaseModel]] = {"garmentspec": GarmentSpec, "patternir": PatternIR}
+MODELS: dict[str, type[BaseModel]] = {
+    "garmentspec": GarmentSpec,
+    "patternir": PatternIR,
+    "designbrief": DesignBrief,
+    "intakeresult": IntakeResult,
+}
 DEFAULT_DIR = Path(__file__).resolve().parents[2] / "jsonschema"
 
 

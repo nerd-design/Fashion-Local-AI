@@ -15,6 +15,17 @@ from .garmentspec import (
     Size,
     UrlSource,
 )
+from .intake import (
+    BriefColor,
+    BriefImage,
+    BriefMaterial,
+    ChoiceSource,
+    ColorChoice,
+    DesignBrief,
+    IntakeResult,
+    MaterialFacts,
+    ParameterChoice,
+)
 from .patternir import (
     CalibrationResult,
     Contour,
@@ -41,6 +52,15 @@ from .patternir import (
 )
 
 __all__ = [
+    "BriefColor",
+    "BriefImage",
+    "BriefMaterial",
+    "ChoiceSource",
+    "ColorChoice",
+    "DesignBrief",
+    "IntakeResult",
+    "MaterialFacts",
+    "ParameterChoice",
     "CalibrationResult",
     "ColorRole",
     "ColorSpec",

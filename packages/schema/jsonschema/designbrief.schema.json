@@ -1,0 +1,310 @@
+{
+  "$defs": {
+    "BriefColor": {
+      "additionalProperties": false,
+      "properties": {
+        "hex": {
+          "title": "Hex",
+          "type": "string"
+        },
+        "name": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Name"
+        },
+        "role": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ColorRole"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "None: the model proposes a role"
+        }
+      },
+      "required": [
+        "hex"
+      ],
+      "title": "BriefColor",
+      "type": "object"
+    },
+    "BriefImage": {
+      "additionalProperties": false,
+      "properties": {
+        "path": {
+          "description": "Image file, relative to the brief file",
+          "minLength": 1,
+          "title": "Path",
+          "type": "string"
+        },
+        "role": {
+          "$ref": "#/$defs/ImageRole",
+          "default": "mood"
+        }
+      },
+      "required": [
+        "path"
+      ],
+      "title": "BriefImage",
+      "type": "object"
+    },
+    "BriefMaterial": {
+      "additionalProperties": false,
+      "properties": {
+        "color": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "BriefColor.name or hex",
+          "title": "Color"
+        },
+        "fiber": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Fiber"
+        },
+        "image": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Image file, relative to the brief file",
+          "title": "Image"
+        },
+        "name": {
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "shrinkage_pct": {
+          "anyOf": [
+            {
+              "maximum": 100,
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Shrinkage Pct"
+        },
+        "stretch_pct": {
+          "anyOf": [
+            {
+              "maximum": 100,
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Stretch Pct"
+        },
+        "url": {
+          "anyOf": [
+            {
+              "format": "uri",
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Url"
+        },
+        "weight_gsm": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Weight Gsm"
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "title": "BriefMaterial",
+      "type": "object"
+    },
+    "ColorRole": {
+      "enum": [
+        "main",
+        "accent",
+        "lining",
+        "trim",
+        "thread"
+      ],
+      "title": "ColorRole",
+      "type": "string"
+    },
+    "GarmentType": {
+      "enum": [
+        "bodice",
+        "top",
+        "dress",
+        "skirt",
+        "trousers",
+        "jacket",
+        "other"
+      ],
+      "title": "GarmentType",
+      "type": "string"
+    },
+    "ImageRole": {
+      "enum": [
+        "front",
+        "back",
+        "detail",
+        "mood",
+        "material"
+      ],
+      "title": "ImageRole",
+      "type": "string"
+    },
+    "MeasurementName": {
+      "enum": [
+        "bust",
+        "high_bust",
+        "underbust",
+        "waist",
+        "high_hip",
+        "hip",
+        "neck",
+        "shoulder",
+        "across_back",
+        "across_chest",
+        "back_length",
+        "front_length",
+        "armhole",
+        "bicep",
+        "wrist",
+        "sleeve_length",
+        "rise",
+        "inseam",
+        "outseam",
+        "total_length"
+      ],
+      "title": "MeasurementName",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "colors": {
+      "items": {
+        "$ref": "#/$defs/BriefColor"
+      },
+      "title": "Colors",
+      "type": "array"
+    },
+    "garment_type": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/GarmentType"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "None: the model decides"
+    },
+    "images": {
+      "items": {
+        "$ref": "#/$defs/BriefImage"
+      },
+      "maxItems": 8,
+      "title": "Images",
+      "type": "array"
+    },
+    "materials": {
+      "items": {
+        "$ref": "#/$defs/BriefMaterial"
+      },
+      "title": "Materials",
+      "type": "array"
+    },
+    "measurements": {
+      "additionalProperties": {
+        "exclusiveMinimum": 0,
+        "type": "number"
+      },
+      "description": "Overrides the size table; never guessed by the model",
+      "propertyNames": {
+        "$ref": "#/$defs/MeasurementName"
+      },
+      "title": "Measurements",
+      "type": "object"
+    },
+    "schema_version": {
+      "const": "designbrief/0.1",
+      "default": "designbrief/0.1",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "seam_allowance_mm": {
+      "default": 10.0,
+      "maximum": 50,
+      "minimum": 0,
+      "title": "Seam Allowance Mm",
+      "type": "number"
+    },
+    "size": {
+      "default": "M",
+      "minLength": 1,
+      "title": "Size",
+      "type": "string"
+    },
+    "text": {
+      "description": "The designer's brief in free text",
+      "minLength": 1,
+      "title": "Text",
+      "type": "string"
+    }
+  },
+  "required": [
+    "text"
+  ],
+  "title": "DesignBrief",
+  "type": "object"
+}
