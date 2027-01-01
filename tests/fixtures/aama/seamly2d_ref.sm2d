@@ -1,0 +1,80 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<pattern>
+    <version>0.7.7</version>
+    <unit>mm</unit>
+    <description>RTVC AAMA reference</description>
+    <notes/>
+    <measurements/>
+    <variables/>
+    <draftBlock name="Ref">
+        <calculation>
+            <point id="1" mx="1" my="1" name="A1" type="single" x="0" y="0"/>
+            <point id="2" mx="1" my="1" name="A2" type="single" x="200" y="0"/>
+            <point id="3" mx="1" my="1" name="A3" type="single" x="200" y="300"/>
+            <point id="4" mx="1" my="1" name="A4" type="single" x="0" y="300"/>
+            <point id="5" mx="1" my="1" name="A5" type="single" x="200" y="100"/>
+            <point id="6" mx="1" my="1" name="A6" type="single" x="100" y="50"/>
+            <point id="7" mx="1" my="1" name="A7" type="single" x="100" y="250"/>
+            <point id="8" mx="1" my="1" name="A8" type="single" x="60" y="150"/>
+            <point id="9" mx="1" my="1" name="A9" type="single" x="40" y="300"/>
+            <point id="10" mx="1" my="1" name="A10" type="single" x="50" y="200"/>
+            <point id="11" mx="1" my="1" name="A11" type="single" x="60" y="300"/>
+            <point id="21" mx="1" my="1" name="B1" type="single" x="300" y="0"/>
+            <point id="22" mx="1" my="1" name="B2" type="single" x="480" y="0"/>
+            <point id="23" mx="1" my="1" name="B3" type="single" x="480" y="300"/>
+            <point id="24" mx="1" my="1" name="B4" type="single" x="300" y="300"/>
+            <point id="25" mx="1" my="1" name="B5" type="single" x="300" y="100"/>
+            <point id="26" mx="1" my="1" name="B6" type="single" x="390" y="50"/>
+            <point id="27" mx="1" my="1" name="B7" type="single" x="390" y="250"/>
+        </calculation>
+        <modeling>
+            <point id="101" idObject="1" inUse="true" mx="1" my="1" type="modeling"/>
+            <point id="102" idObject="2" inUse="true" mx="1" my="1" type="modeling"/>
+            <point id="103" idObject="3" inUse="true" mx="1" my="1" type="modeling"/>
+            <point id="104" idObject="4" inUse="true" mx="1" my="1" type="modeling"/>
+            <point id="105" idObject="5" inUse="true" mx="1" my="1" type="modeling"/>
+            <point id="106" idObject="6" inUse="true" mx="1" my="1" type="modeling"/>
+            <point id="107" idObject="7" inUse="true" mx="1" my="1" type="modeling"/>
+            <point id="108" idObject="8" inUse="true" mx="1" my="1" type="modeling"/>
+            <point id="109" idObject="9" inUse="true" mx="1" my="1" type="modeling"/>
+            <point id="110" idObject="10" inUse="true" mx="1" my="1" type="modeling"/>
+            <point id="111" idObject="11" inUse="true" mx="1" my="1" type="modeling"/>
+            <path id="150" type="2" name="DART" lineType="solidLine" inUse="true"><nodes><node idObject="109" type="NodePoint"/><node idObject="110" type="NodePoint"/><node idObject="111" type="NodePoint"/></nodes></path>
+            <point id="121" idObject="21" inUse="true" mx="1" my="1" type="modeling"/>
+            <point id="122" idObject="22" inUse="true" mx="1" my="1" type="modeling"/>
+            <point id="123" idObject="23" inUse="true" mx="1" my="1" type="modeling"/>
+            <point id="124" idObject="24" inUse="true" mx="1" my="1" type="modeling"/>
+            <point id="125" idObject="25" inUse="true" mx="1" my="1" type="modeling"/>
+            <point id="126" idObject="26" inUse="true" mx="1" my="1" type="modeling"/>
+            <point id="127" idObject="27" inUse="true" mx="1" my="1" type="modeling"/>
+        </modeling>
+        <pieces>
+            <piece closed="1" id="200" inLayout="true" mx="0" my="0" name="FRONT" seamAllowance="true" version="2" width="10">
+                <data annotation="REF" fontSize="0" letter="A" mx="20" my="120" orientation="" quantity="2" rotationWay="" tilt="" foldPosition="" visible="true" width="80" height="40" rotation="0"><line text="Piece Name: %pName%" bold="false" italic="false" alignment="0" sfIncrement="0"/><line text="Quantity: %pQuantity%" bold="false" italic="false" alignment="0" sfIncrement="0"/></data>
+                <patternInfo fontSize="0" mx="0" my="0" visible="false" width="" height="" rotation=""/>
+                <grainline arrows="0" visible="true" topAnchor="106" bottomAnchor="107" mx="0" my="0" length="" rotation=""/>
+                <nodes>
+                    <node idObject="101" type="NodePoint"/>
+                    <node idObject="102" type="NodePoint"/>
+                    <node idObject="105" type="NodePoint" notch="true" notchType="slit" notchSubtype="straightforward" showNotch="true" notchLength="6" notchWidth="2" notchCount="1"/>
+                    <node idObject="103" type="NodePoint"/>
+                    <node idObject="104" type="NodePoint"/>
+                </nodes>
+                <iPaths><record path="150"/></iPaths>
+                <anchors><record>108</record></anchors>
+            </piece>
+            <piece closed="1" id="201" inLayout="true" mx="0" my="0" name="BACK" seamAllowance="true" version="2" width="10">
+                <data annotation="REF" fontSize="0" letter="B" mx="320" my="120" orientation="" quantity="2" rotationWay="" tilt="" foldPosition="" visible="true" width="80" height="40" rotation="0"><line text="Piece Name: %pName%" bold="false" italic="false" alignment="0" sfIncrement="0"/><line text="Quantity: %pQuantity%" bold="false" italic="false" alignment="0" sfIncrement="0"/></data>
+                <patternInfo fontSize="0" mx="0" my="0" visible="false" width="" height="" rotation=""/>
+                <grainline arrows="0" visible="true" topAnchor="126" bottomAnchor="127" mx="0" my="0" length="" rotation=""/>
+                <nodes>
+                    <node idObject="121" type="NodePoint"/>
+                    <node idObject="122" type="NodePoint"/>
+                    <node idObject="123" type="NodePoint"/>
+                    <node idObject="124" type="NodePoint"/>
+                    <node idObject="125" type="NodePoint" notch="true" notchType="slit" notchSubtype="straightforward" showNotch="true" notchLength="6" notchWidth="2" notchCount="1"/>
+                </nodes>
+            </piece>
+        </pieces>
+    </draftBlock>
+</pattern>
