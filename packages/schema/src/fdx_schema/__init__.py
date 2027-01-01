@@ -37,6 +37,7 @@ from .patternir import (
     Provenance,
     Seam,
     SeamKind,
+    VertexMove,
 )
 
 __all__ = [
@@ -72,6 +73,7 @@ __all__ = [
     "Provenance",
     "Seam",
     "SeamKind",
+    "VertexMove",
     "Size",
     "UrlSource",
     "find_design_ids",

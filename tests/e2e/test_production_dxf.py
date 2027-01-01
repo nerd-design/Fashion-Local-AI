@@ -85,6 +85,8 @@ def test_parameters_bounds_and_seam_pairs(ir: PatternIR) -> None:
     with pytest.raises(ValidationError, match="outside"):
         PatternIR.model_validate(data)
     data = ir.model_dump(mode="json")
-    data["parameters"][2]["edges"].append({"piece": "FRONT", "edge_id": "front.side"})
-    with pytest.raises(ValidationError, match="seam partner"):
+    data["parameters"][2]["moves"].append(
+        {"piece": "FRONT", "edge_id": "front.top", "dx": 0.0, "dy": 1.0}
+    )
+    with pytest.raises(ValidationError, match="breaks seam front.side<->back.side"):
         PatternIR.model_validate(data)

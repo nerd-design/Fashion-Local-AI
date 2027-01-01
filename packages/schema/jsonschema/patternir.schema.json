@@ -360,19 +360,12 @@
     },
     "Parameter": {
       "additionalProperties": false,
-      "description": "A named, adjustable dimension with safe bounds, e.g. ``hem_delta_mm``.\n\n``edges`` lists every edge the parameter moves. If it moves one edge of a seam it must also\nmove the partner edge, so changing it inside its bounds keeps the seam pair matched.",
+      "description": "A named, adjustable dimension with safe bounds, e.g. ``hem_delta_mm``.\n\n``moves`` says how the sewing-line corners follow the value (linear, per unit). Everything\nelse on the piece follows the corners (see ``fdx_pattern_finalizer.reshape``). Seam-pair\nconstraint: both edges of every seam must change length at the same rate.",
       "properties": {
         "description": {
           "default": "",
           "title": "Description",
           "type": "string"
-        },
-        "edges": {
-          "items": {
-            "$ref": "#/$defs/EdgeRef"
-          },
-          "title": "Edges",
-          "type": "array"
         },
         "max": {
           "title": "Max",
@@ -381,6 +374,14 @@
         "min": {
           "title": "Min",
           "type": "number"
+        },
+        "moves": {
+          "items": {
+            "$ref": "#/$defs/VertexMove"
+          },
+          "minItems": 1,
+          "title": "Moves",
+          "type": "array"
         },
         "name": {
           "pattern": "^[a-z][a-z0-9_]*$",
@@ -400,7 +401,8 @@
         "name",
         "value",
         "min",
-        "max"
+        "max",
+        "moves"
       ],
       "title": "Parameter",
       "type": "object"
@@ -613,6 +615,38 @@
       ],
       "title": "SeamKind",
       "type": "string"
+    },
+    "VertexMove": {
+      "additionalProperties": false,
+      "description": "Moves the sewing-line vertex where ``edge_id`` starts by ``(dx, dy)`` mm per unit of the\nparameter.",
+      "properties": {
+        "dx": {
+          "default": 0.0,
+          "title": "Dx",
+          "type": "number"
+        },
+        "dy": {
+          "default": 0.0,
+          "title": "Dy",
+          "type": "number"
+        },
+        "edge_id": {
+          "pattern": "^[a-z][a-z0-9_]*(\\.[a-z0-9_]+)+$",
+          "title": "Edge Id",
+          "type": "string"
+        },
+        "piece": {
+          "pattern": "^[A-Z][A-Z0-9]*$",
+          "title": "Piece",
+          "type": "string"
+        }
+      },
+      "required": [
+        "piece",
+        "edge_id"
+      ],
+      "title": "VertexMove",
+      "type": "object"
     }
   },
   "additionalProperties": false,

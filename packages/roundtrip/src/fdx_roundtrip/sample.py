@@ -18,6 +18,7 @@ from fdx_schema import (
     Point,
     Polyline,
     Seam,
+    VertexMove,
 )
 from fdx_schema.garmentspec import MeasurementName
 
@@ -117,17 +118,21 @@ def _seam(front_edge: str, back_edge: str) -> Seam:
 
 
 def _parameters(length_mm: float) -> list[Parameter]:
-    def refs(*edges: str) -> list[EdgeRef]:
-        return [EdgeRef(piece=e.split(".")[0].upper(), edge_id=e) for e in edges]
+    """Corners are named by the edge that starts there (counter-clockwise outlines)."""
 
+    def mv(vertex: str, dx: float = 0.0, dy: float = 0.0) -> VertexMove:
+        return VertexMove(piece=vertex.split(".")[0].upper(), edge_id=vertex, dx=dx, dy=dy)
+
+    top = ("front.top", "front.cf", "back.top", "back.side")
+    hem = ("front.hem", "front.side", "back.hem", "back.cb")
     return [
         Parameter(
             name="body_length_mm",
             value=length_mm,
             min=450.0,
             max=800.0,
-            description="Sewing-line length from hem to shoulder",
-            edges=refs("front.side", "back.side", "front.cf", "back.cb"),
+            description="Sewing-line length from hem to shoulder; the shoulder line moves",
+            moves=[mv(v, dy=1.0) for v in top],
         ),
         Parameter(
             name="hem_delta_mm",
@@ -135,15 +140,16 @@ def _parameters(length_mm: float) -> list[Parameter]:
             min=-30.0,
             max=50.0,
             description="Hem moved down (+) or up (-) from the drafted hem",
-            edges=refs("front.hem", "back.hem", "front.side", "back.side", "front.cf", "back.cb"),
+            moves=[mv(v, dy=-1.0) for v in hem],
         ),
         Parameter(
             name="waist_ease_mm",
             value=0.0,
             min=0.0,
             max=40.0,
-            description="Extra width at the hem line, split over FRONT and BACK",
-            edges=refs("front.hem", "back.hem"),
+            description="Extra garment width at the hem; each of the 4 side-seam hem corners "
+            "moves out by a quarter",
+            moves=[mv("front.side", dx=0.25), mv("back.hem", dx=-0.25)],
         ),
     ]
 

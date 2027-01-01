@@ -681,7 +681,7 @@ def recover(
             if (s.a.piece, s.a.edge_id) in edges and (s.b.piece, s.b.edge_id) in edges
         ]
         parameters = [
-            p for p in reference.parameters if all((r.piece, r.edge_id) in edges for r in p.edges)
+            p for p in reference.parameters if all((m.piece, m.edge_id) in edges for m in p.moves)
         ]
     try:
         ir = PatternIR(

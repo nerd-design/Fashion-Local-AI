@@ -14,6 +14,7 @@ from .rtvc import CONTOUR_CLOSE_TOLERANCE_MM, ReservedLayer
 
 PATTERNIR_VERSION = "patternir/0.1"
 MIN_SEGMENT_MM = 0.001
+SEAM_RATE_TOLERANCE = 1e-3  # mm of length difference per parameter unit
 
 PieceName = Annotated[str, Field(pattern=r"^[A-Z][A-Z0-9]*$")]
 EdgeId = Annotated[str, Field(pattern=r"^[a-z][a-z0-9_]*(\.[a-z0-9_]+)+$")]
@@ -196,11 +197,22 @@ class ParamUnit(StrEnum):
     PCT = "pct"
 
 
+class VertexMove(StrictModel):
+    """Moves the sewing-line vertex where ``edge_id`` starts by ``(dx, dy)`` mm per unit of the
+    parameter."""
+
+    piece: PieceName
+    edge_id: EdgeId
+    dx: float = 0.0
+    dy: float = 0.0
+
+
 class Parameter(StrictModel):
     """A named, adjustable dimension with safe bounds, e.g. ``hem_delta_mm``.
 
-    ``edges`` lists every edge the parameter moves. If it moves one edge of a seam it must also
-    move the partner edge, so changing it inside its bounds keeps the seam pair matched.
+    ``moves`` says how the sewing-line corners follow the value (linear, per unit). Everything
+    else on the piece follows the corners (see ``fdx_pattern_finalizer.reshape``). Seam-pair
+    constraint: both edges of every seam must change length at the same rate.
     """
 
     name: ParamName
@@ -209,7 +221,7 @@ class Parameter(StrictModel):
     max: float
     unit: ParamUnit = ParamUnit.MM
     description: str = ""
-    edges: list[EdgeRef] = Field(default_factory=list)
+    moves: list[VertexMove] = Field(min_length=1)
 
     @model_validator(mode="after")
     def _bounds(self) -> Parameter:
@@ -265,20 +277,30 @@ class PatternIR(StrictModel):
         names = [p.name for p in self.parameters]
         if len(names) != len(set(names)):
             raise ValueError("parameter names must be unique")
-        partner = {}
-        for s in self.seams:
-            a, b = (s.a.piece, s.a.edge_id), (s.b.piece, s.b.edge_id)
-            partner[a], partner[b] = b, a
         for p in self.parameters:
-            moved = {(r.piece, r.edge_id) for r in p.edges}
-            if unknown := sorted(moved - edges):
-                raise ValueError(f"parameter {p.name} references unknown edges {unknown}")
-            for e in sorted(moved):
-                if e in partner and partner[e] not in moved:
+            keys = [(m.piece, m.edge_id) for m in p.moves]
+            if unknown := sorted(set(keys) - edges):
+                raise ValueError(f"parameter {p.name} moves unknown vertices {unknown}")
+            if len(keys) != len(set(keys)):
+                raise ValueError(f"parameter {p.name} moves a vertex twice")
+            for s in self.seams:
+                ra, rb = self.edge_rate(p, s.a), self.edge_rate(p, s.b)
+                if abs(ra - rb) > SEAM_RATE_TOLERANCE:
                     raise ValueError(
-                        f"parameter {p.name} moves {e[0]}/{e[1]} but not its seam partner "
-                        f"{partner[e][0]}/{partner[e][1]}"
+                        f"parameter {p.name} breaks seam {s.a.edge_id}<->{s.b.edge_id}: "
+                        f"lengths change by {ra:+.4f} and {rb:+.4f} mm per unit"
                     )
+
+    def edge_rate(self, param: Parameter, ref: EdgeRef) -> float:
+        """Change of the edge's chord length per unit of ``param`` (first order)."""
+        segs = self.piece(ref.piece).outline.segments
+        i = next(k for k, sg in enumerate(segs) if sg.edge_id == ref.edge_id)
+        start_id, end_id = segs[i].edge_id, segs[(i + 1) % len(segs)].edge_id
+        d = {m.edge_id: (m.dx, m.dy) for m in param.moves if m.piece == ref.piece}
+        ds, de = d.get(start_id or "", (0.0, 0.0)), d.get(end_id or "", (0.0, 0.0))
+        ex, ey = segs[i].end.x - segs[i].start.x, segs[i].end.y - segs[i].start.y
+        n = math.hypot(ex, ey)
+        return ((de[0] - ds[0]) * ex + (de[1] - ds[1]) * ey) / n
 
     def parameter(self, name: str) -> Parameter:
         for p in self.parameters:
