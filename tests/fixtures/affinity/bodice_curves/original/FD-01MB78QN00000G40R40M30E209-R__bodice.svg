@@ -1,0 +1,97 @@
+<?xml version='1.0' encoding='utf-8'?>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape" xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#" xmlns:rtvc="https://fdx.local/rtvc/0.1" version="1.1" width="1551.785112mm" height="736.996051mm" viewBox="0 0 1551.785112 736.996051" data-design-id="FD-01MB78QN00000G40R40M30E209-R">
+  <metadata>
+    <rdf:RDF>
+      <rdf:Description rtvc:designId="FD-01MB78QN00000G40R40M30E209-R" rtvc:contractVersion="0.1" />
+    </rdf:RDF>
+  </metadata>
+  <g id="CALIBRATION" inkscape:label="CALIBRATION" inkscape:groupmode="layer">
+    <path d="M 10,711.996051 L 60,711.996051 L 60,661.996051 L 10,661.996051 Z" fill="none" stroke="#FF00FF" stroke-width="0.25" id="CALIBRATIONSQUARE" />
+    <path d="M 10,661.996051 L 10,656.996051" fill="none" stroke="#FF00FF" stroke-width="0.25" id="CALIBRATIONTICK" />
+    <text x="10" y="718.996051" font-family="Helvetica, Arial, sans-serif" font-size="3" fill="#FF00FF">CALIBRATION 50 mm - DO NOT SCALE OR EDIT</text>
+  </g>
+  <g id="CUT" inkscape:label="CUT" inkscape:groupmode="layer">
+    <g id="CUTPIECEFRONT" inkscape:label="PIECEFRONT">
+      <path d="M 80,641.996051 L 550,641.996051 L 550,221.996051 L 540,221.996051 C 500.100729,221.996051 465.910402,190.601321 461.950372,151.001014 C 457.950373,111.001014 453.950371,71.001014 449.950372,31.001014 L 449.049876,21.996051 L 80,21.996051 Z" fill="none" stroke="#FF0000" stroke-width="0.25" id="CUTFRONT" />
+    </g>
+    <g id="CUTPIECEBACK" inkscape:label="PIECEBACK">
+      <path d="M 600,641.996051 L 1070,641.996051 L 1070,21.996051 L 700.950124,21.996051 L 700.049628,31.001014 C 696.049629,71.001014 692.049627,111.001014 688.049628,151.001014 C 684.089598,190.601321 649.899271,221.996051 610,221.996051 L 600,221.996051 Z" fill="none" stroke="#FF0000" stroke-width="0.25" id="CUTBACK" />
+    </g>
+    <g id="CUTPIECESLEEVE" inkscape:label="PIECESLEEVE">
+      <path d="M 1201.620982,641.996051 L 1458.379018,641.996051 L 1541.785112,172.836769 L 1530.734358,172.023051 C 1515.795382,170.923027 1501.659152,164.8567 1489.119259,156.923933 C 1477.594202,149.633155 1467.177207,140.651548 1457.663109,130.911321 C 1450.621048,123.701885 1444.046723,116.020006 1438,107.95771 C 1435.376813,104.460127 1432.876318,100.870695 1430.365932,97.292119 C 1427.099702,92.63608 1423.852126,87.966999 1420.544217,83.340321 C 1412.716607,72.392067 1404.631838,61.603192 1395.808261,51.43113 C 1389.718464,44.410647 1383.29687,37.642205 1376.302034,31.51195 C 1363.517205,20.307361 1347.617416,10 1330,10 C 1312.382584,10 1296.482795,20.307361 1283.697966,31.51195 C 1276.70313,37.642205 1270.281536,44.410647 1264.191739,51.43113 C 1255.368162,61.603192 1247.283393,72.392067 1239.455783,83.340321 C 1236.147874,87.966999 1232.900298,92.63608 1229.634068,97.292119 C 1227.123682,100.870695 1224.623187,104.460127 1222,107.95771 C 1215.953277,116.020006 1209.378952,123.701885 1202.336891,130.911321 C 1192.822793,140.651548 1182.405798,149.633155 1170.880741,156.923933 C 1158.340848,164.8567 1144.204618,170.923027 1129.265642,172.023051 L 1118.214888,172.836769 Z" fill="none" stroke="#FF0000" stroke-width="0.25" id="CUTSLEEVE" />
+    </g>
+  </g>
+  <g id="SEW" inkscape:label="SEW" inkscape:groupmode="layer">
+    <g id="SEWPIECEFRONT" inkscape:label="PIECEFRONT">
+      <path d="M 90,631.996051 L 540,631.996051 L 540,231.996051 C 495,231.996051 456.477666,196.772725 452,151.996051 C 448.019852,112.194563 443.980148,71.797539 440,31.996051 L 90,31.996051 Z" fill="none" stroke="#0000FF" stroke-width="0.25" id="SEWFRONT" />
+    </g>
+    <g id="SEWPIECEBACK" inkscape:label="PIECEBACK">
+      <path d="M 610,631.996051 L 1060,631.996051 L 1060,31.996051 L 710,31.996051 C 706.019852,71.797539 701.980148,112.194563 698,151.996051 C 693.522334,196.772725 655,231.996051 610,231.996051 Z" fill="none" stroke="#0000FF" stroke-width="0.25" id="SEWBACK" />
+    </g>
+    <g id="SEWPIECESLEEVE" inkscape:label="PIECESLEEVE">
+      <path d="M 1210,631.996051 L 1450,631.996051 L 1530,181.996051 C 1486,178.75613 1448,137.95771 1430,113.95771 C 1412,89.95771 1370,20 1330,20 C 1290,20 1248,89.95771 1230,113.95771 C 1212,137.95771 1174,178.75613 1130,181.996051 Z" fill="none" stroke="#0000FF" stroke-width="0.25" id="SEWSLEEVE" />
+    </g>
+  </g>
+  <g id="INTERNAL" inkscape:label="INTERNAL" inkscape:groupmode="layer">
+    <g id="INTERNALPIECEFRONT" inkscape:label="PIECEFRONT">
+      <path d="M 405,631.996051 L 427.5,491.996051 L 450,631.996051" fill="none" stroke="#00FFFF" stroke-width="0.25" />
+    </g>
+    <g id="INTERNALPIECEBACK" inkscape:label="PIECEBACK" />
+    <g id="INTERNALPIECESLEEVE" inkscape:label="PIECESLEEVE" />
+  </g>
+  <g id="GRAIN" inkscape:label="GRAIN" inkscape:groupmode="layer">
+    <g id="GRAINPIECEFRONT" inkscape:label="PIECEFRONT">
+      <path d="M 315,531.996051 L 315,131.996051 M 311.619054,139.246513 L 315,131.996051 L 318.380946,139.246513 M 318.380946,524.745589 L 315,531.996051 L 311.619054,524.745589" fill="none" stroke="#00FF00" stroke-width="0.25" id="GRAINFRONT" />
+    </g>
+    <g id="GRAINPIECEBACK" inkscape:label="PIECEBACK">
+      <path d="M 835,531.996051 L 835,131.996051 M 831.619054,139.246513 L 835,131.996051 L 838.380946,139.246513 M 838.380946,524.745589 L 835,531.996051 L 831.619054,524.745589" fill="none" stroke="#00FF00" stroke-width="0.25" id="GRAINBACK" />
+    </g>
+    <g id="GRAINPIECESLEEVE" inkscape:label="PIECESLEEVE">
+      <path d="M 1330,581.996051 L 1330,231.996051 M 1326.619054,239.246513 L 1330,231.996051 L 1333.380946,239.246513 M 1333.380946,574.745589 L 1330,581.996051 L 1326.619054,574.745589" fill="none" stroke="#00FF00" stroke-width="0.25" id="GRAINSLEEVE" />
+    </g>
+  </g>
+  <g id="NOTCH" inkscape:label="NOTCH" inkscape:groupmode="layer">
+    <g id="NOTCHPIECEFRONT" inkscape:label="PIECEFRONT">
+      <path d="M 540,531.996051 L 546,531.996051" fill="none" stroke="#FF7F00" stroke-width="0.25" />
+      <path d="M 540,331.996051 L 546,331.996051" fill="none" stroke="#FF7F00" stroke-width="0.25" />
+      <path d="M 90,481.996051 L 84,481.996051" fill="none" stroke="#FF7F00" stroke-width="0.25" />
+      <path d="M 90,181.996051 L 84,181.996051" fill="none" stroke="#FF7F00" stroke-width="0.25" />
+      <path d="M 340,31.996051 L 340,25.996051" fill="none" stroke="#FF7F00" stroke-width="0.25" />
+      <path d="M 464.885298,189.683919 L 469.979291,186.513551" fill="none" stroke="#FF7F00" stroke-width="0.25" />
+    </g>
+    <g id="NOTCHPIECEBACK" inkscape:label="PIECEBACK">
+      <path d="M 610,531.996051 L 604,531.996051" fill="none" stroke="#FF7F00" stroke-width="0.25" />
+      <path d="M 610,331.996051 L 604,331.996051" fill="none" stroke="#FF7F00" stroke-width="0.25" />
+      <path d="M 810,31.996051 L 810,25.996051" fill="none" stroke="#FF7F00" stroke-width="0.25" />
+      <path d="M 689.913193,180.916377 L 684.496507,178.335775" fill="none" stroke="#FF7F00" stroke-width="0.25" />
+    </g>
+    <g id="NOTCHPIECESLEEVE" inkscape:label="PIECESLEEVE">
+      <path d="M 1441.609071,128.264042 L 1446.124208,124.312645" fill="none" stroke="#FF7F00" stroke-width="0.25" />
+      <path d="M 1211.241053,136.085936 L 1206.902515,131.941411" fill="none" stroke="#FF7F00" stroke-width="0.25" />
+    </g>
+  </g>
+  <g id="DRILL" inkscape:label="DRILL" inkscape:groupmode="layer">
+    <g id="DRILLPIECEFRONT" inkscape:label="PIECEFRONT">
+      <path d="M 429,501.996051 A 1.5,1.5 0 1 0 426,501.996051 A 1.5,1.5 0 1 0 429,501.996051 Z" fill="none" stroke="#7F00FF" stroke-width="0.25" />
+    </g>
+    <g id="DRILLPIECEBACK" inkscape:label="PIECEBACK" />
+    <g id="DRILLPIECESLEEVE" inkscape:label="PIECESLEEVE" />
+  </g>
+  <g id="ANNOTATION" inkscape:label="ANNOTATION" inkscape:groupmode="layer">
+    <g id="ANNOTATIONPIECEFRONT" inkscape:label="PIECEFRONT">
+      <text x="235" y="331.996051" font-family="Helvetica, Arial, sans-serif" font-size="10" fill="#000000">FRONT - CUT 2 - MIRRORED</text>
+    </g>
+    <g id="ANNOTATIONPIECEBACK" inkscape:label="PIECEBACK">
+      <text x="755" y="331.996051" font-family="Helvetica, Arial, sans-serif" font-size="10" fill="#000000">BACK - CUT 2 - MIRRORED</text>
+    </g>
+    <g id="ANNOTATIONPIECESLEEVE" inkscape:label="PIECESLEEVE">
+      <text x="1240" y="431.996051" font-family="Helvetica, Arial, sans-serif" font-size="10" fill="#000000">SLEEVE - CUT 2 - MIRRORED</text>
+    </g>
+  </g>
+  <g id="META" inkscape:label="META" inkscape:groupmode="layer">
+    <text x="10" y="726.996051" font-family="Helvetica, Arial, sans-serif" font-size="3" fill="#808080">DESIGN_ID FD-01MB78QN00000G40R40M30E209-R</text>
+  </g>
+  <g id="IDFD01MB78QN00000G40R40M30E209R" inkscape:label="IDFD01MB78QN00000G40R40M30E209R" inkscape:groupmode="layer">
+    <path d="M 5.5,725.996051 A 0.5,0.5 0 1 0 4.5,725.996051 A 0.5,0.5 0 1 0 5.5,725.996051 Z" fill="none" stroke="#808080" stroke-width="0.25" />
+  </g>
+</svg>

@@ -475,7 +475,14 @@ def _split_at(ring: list[K.Seg], p: G.Pt) -> tuple[list[K.Seg], float]:
 
 
 def _corner_nodes(ring: list[K.Seg], ref: Piece, name: str) -> tuple[list[K.Seg], list[int]]:
-    """Node index for each reference corner, in order."""
+    """Node index for each reference corner, in order: a node within ``CORNER_SNAP_MM``, else
+    the nearest matching node within ``CORNER_SEARCH_MM``, else a new node on the outline."""
+    ref_segs = [q.pts() for q in ref.outline.segments]
+    ref_sharp = {
+        q.edge_id: _turn(ref_segs[k - 1], ref_segs[k]) > SHARP_DEG
+        for k, q in enumerate(ref.outline.segments)
+        if q.edge_id != ref.outline.segments[k - 1].edge_id
+    }
     for _ in range(len(ref.outline.corners()) + 1):
         nodes = [q[0] for q in ring]
         sharp = _sharp(ring)
@@ -485,7 +492,10 @@ def _corner_nodes(ring: list[K.Seg], ref: Piece, name: str) -> tuple[list[K.Seg]
             p = _tuple(c)
             i = min(range(len(nodes)), key=lambda k: G.dist(nodes[k], p))
             if G.dist(nodes[i], p) > CORNER_SNAP_MM:
-                near = min(sharp, key=lambda k: G.dist(nodes[k], p), default=None)
+                # A sharp corner goes to the nearest sharp node; a smooth one (e.g. the
+                # sleeve-cap peak) to the nearest node.
+                pool = sharp if ref_sharp.get(eid, True) else range(len(nodes))
+                near = min(pool, key=lambda k: G.dist(nodes[k], p), default=None)
                 if near is not None and G.dist(nodes[near], p) <= CORNER_SEARCH_MM:
                     i = near
                 elif K.project(ring, p)[1] <= CORNER_SNAP_MM:
