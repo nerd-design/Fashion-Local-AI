@@ -177,9 +177,49 @@ class SeamKind(StrEnum):
 
 
 class Seam(StrictModel):
+    """Two edges sewn together. Length rule: ``len(b) - len(a) == ease_mm`` within
+    ``tolerance_mm`` (ease > 0 when ``b`` is eased in, e.g. a sleeve cap)."""
+
     a: EdgeRef
     b: EdgeRef
     kind: SeamKind = SeamKind.PLAIN
+    ease_mm: float = 0.0
+    tolerance_mm: PositiveMm = 1.0
+
+
+ParamName = Annotated[str, Field(pattern=r"^[a-z][a-z0-9_]*$")]
+
+
+class ParamUnit(StrEnum):
+    MM = "mm"
+    DEG = "deg"
+    PCT = "pct"
+
+
+class Parameter(StrictModel):
+    """A named, adjustable dimension with safe bounds, e.g. ``hem_delta_mm``.
+
+    ``edges`` lists every edge the parameter moves. If it moves one edge of a seam it must also
+    move the partner edge, so changing it inside its bounds keeps the seam pair matched.
+    """
+
+    name: ParamName
+    value: float
+    min: float
+    max: float
+    unit: ParamUnit = ParamUnit.MM
+    description: str = ""
+    edges: list[EdgeRef] = Field(default_factory=list)
+
+    @model_validator(mode="after")
+    def _bounds(self) -> Parameter:
+        if not self.min < self.max:
+            raise ValueError(f"parameter {self.name}: min {self.min} must be < max {self.max}")
+        if not self.min <= self.value <= self.max:
+            raise ValueError(
+                f"parameter {self.name}: value {self.value} outside [{self.min}, {self.max}]"
+            )
+        return self
 
 
 class CalibrationResult(StrictModel):
@@ -205,6 +245,7 @@ class PatternIR(StrictModel):
     units: Literal["mm"] = "mm"
     pieces: list[Piece] = Field(min_length=1)
     seams: list[Seam] = Field(default_factory=list)
+    parameters: list[Parameter] = Field(default_factory=list)
     provenance: Provenance = Field(default_factory=Provenance)
 
     @model_validator(mode="after")
@@ -217,7 +258,33 @@ class PatternIR(StrictModel):
             for ref in (s.a, s.b):
                 if (ref.piece, ref.edge_id) not in edges:
                     raise ValueError(f"seam references unknown edge {ref.piece}/{ref.edge_id}")
+        self._check_parameters(edges)
         return self
+
+    def _check_parameters(self, edges: set[tuple[str, str]]) -> None:
+        names = [p.name for p in self.parameters]
+        if len(names) != len(set(names)):
+            raise ValueError("parameter names must be unique")
+        partner = {}
+        for s in self.seams:
+            a, b = (s.a.piece, s.a.edge_id), (s.b.piece, s.b.edge_id)
+            partner[a], partner[b] = b, a
+        for p in self.parameters:
+            moved = {(r.piece, r.edge_id) for r in p.edges}
+            if unknown := sorted(moved - edges):
+                raise ValueError(f"parameter {p.name} references unknown edges {unknown}")
+            for e in sorted(moved):
+                if e in partner and partner[e] not in moved:
+                    raise ValueError(
+                        f"parameter {p.name} moves {e[0]}/{e[1]} but not its seam partner "
+                        f"{partner[e][0]}/{partner[e][1]}"
+                    )
+
+    def parameter(self, name: str) -> Parameter:
+        for p in self.parameters:
+            if p.name == name:
+                return p
+        raise KeyError(name)
 
     def piece(self, name: str) -> Piece:
         for p in self.pieces:

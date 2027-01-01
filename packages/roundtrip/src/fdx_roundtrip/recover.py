@@ -23,6 +23,7 @@ from fdx_schema import (
     LineSeg,
     Notch,
     NotchKind,
+    Parameter,
     PatternIR,
     Piece,
     Point,
@@ -672,17 +673,22 @@ def recover(
 
     edges = {(p.name, e) for p in pieces for e in p.outline.edge_ids()}
     seams: list[Seam] = []
+    parameters: list[Parameter] = []
     if reference:
         seams = [
             s
             for s in reference.seams
             if (s.a.piece, s.a.edge_id) in edges and (s.b.piece, s.b.edge_id) in edges
         ]
+        parameters = [
+            p for p in reference.parameters if all((r.piece, r.edge_id) in edges for r in p.edges)
+        ]
     try:
         ir = PatternIR(
             design_id=design_id,
             pieces=pieces,
             seams=seams,
+            parameters=parameters,
             provenance=Provenance(source="reingested", source_file=info.file_name, calibration=cal),
         )
     except ValidationError as e:

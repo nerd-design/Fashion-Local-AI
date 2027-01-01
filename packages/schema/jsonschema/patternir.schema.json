@@ -349,6 +349,62 @@
       "title": "NotchKind",
       "type": "string"
     },
+    "ParamUnit": {
+      "enum": [
+        "mm",
+        "deg",
+        "pct"
+      ],
+      "title": "ParamUnit",
+      "type": "string"
+    },
+    "Parameter": {
+      "additionalProperties": false,
+      "description": "A named, adjustable dimension with safe bounds, e.g. ``hem_delta_mm``.\n\n``edges`` lists every edge the parameter moves. If it moves one edge of a seam it must also\nmove the partner edge, so changing it inside its bounds keeps the seam pair matched.",
+      "properties": {
+        "description": {
+          "default": "",
+          "title": "Description",
+          "type": "string"
+        },
+        "edges": {
+          "items": {
+            "$ref": "#/$defs/EdgeRef"
+          },
+          "title": "Edges",
+          "type": "array"
+        },
+        "max": {
+          "title": "Max",
+          "type": "number"
+        },
+        "min": {
+          "title": "Min",
+          "type": "number"
+        },
+        "name": {
+          "pattern": "^[a-z][a-z0-9_]*$",
+          "title": "Name",
+          "type": "string"
+        },
+        "unit": {
+          "$ref": "#/$defs/ParamUnit",
+          "default": "mm"
+        },
+        "value": {
+          "title": "Value",
+          "type": "number"
+        }
+      },
+      "required": [
+        "name",
+        "value",
+        "min",
+        "max"
+      ],
+      "title": "Parameter",
+      "type": "object"
+    },
     "Piece": {
       "additionalProperties": false,
       "properties": {
@@ -516,6 +572,7 @@
     },
     "Seam": {
       "additionalProperties": false,
+      "description": "Two edges sewn together. Length rule: ``len(b) - len(a) == ease_mm`` within\n``tolerance_mm`` (ease > 0 when ``b`` is eased in, e.g. a sleeve cap).",
       "properties": {
         "a": {
           "$ref": "#/$defs/EdgeRef"
@@ -523,9 +580,20 @@
         "b": {
           "$ref": "#/$defs/EdgeRef"
         },
+        "ease_mm": {
+          "default": 0.0,
+          "title": "Ease Mm",
+          "type": "number"
+        },
         "kind": {
           "$ref": "#/$defs/SeamKind",
           "default": "plain"
+        },
+        "tolerance_mm": {
+          "default": 1.0,
+          "exclusiveMinimum": 0,
+          "title": "Tolerance Mm",
+          "type": "number"
         }
       },
       "required": [
@@ -552,6 +620,13 @@
     "design_id": {
       "title": "Design Id",
       "type": "string"
+    },
+    "parameters": {
+      "items": {
+        "$ref": "#/$defs/Parameter"
+      },
+      "title": "Parameters",
+      "type": "array"
     },
     "pieces": {
       "items": {

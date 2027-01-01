@@ -12,6 +12,7 @@ from fdx_schema import (
     Label,
     LineSeg,
     Notch,
+    Parameter,
     PatternIR,
     Piece,
     Point,
@@ -115,6 +116,38 @@ def _seam(front_edge: str, back_edge: str) -> Seam:
     )
 
 
+def _parameters(length_mm: float) -> list[Parameter]:
+    def refs(*edges: str) -> list[EdgeRef]:
+        return [EdgeRef(piece=e.split(".")[0].upper(), edge_id=e) for e in edges]
+
+    return [
+        Parameter(
+            name="body_length_mm",
+            value=length_mm,
+            min=450.0,
+            max=800.0,
+            description="Sewing-line length from hem to shoulder",
+            edges=refs("front.side", "back.side", "front.cf", "back.cb"),
+        ),
+        Parameter(
+            name="hem_delta_mm",
+            value=0.0,
+            min=-30.0,
+            max=50.0,
+            description="Hem moved down (+) or up (-) from the drafted hem",
+            edges=refs("front.hem", "back.hem", "front.side", "back.side", "front.cf", "back.cb"),
+        ),
+        Parameter(
+            name="waist_ease_mm",
+            value=0.0,
+            min=0.0,
+            max=40.0,
+            description="Extra width at the hem line, split over FRONT and BACK",
+            edges=refs("front.hem", "back.hem"),
+        ),
+    ]
+
+
 def front_from_spec(spec: GarmentSpec) -> PatternIR:
     """The one-piece M1 draft (the Affinity fixtures were made from it)."""
     return PatternIR(design_id=spec.design_id, pieces=[_front(spec)])
@@ -131,4 +164,5 @@ def bodice_from_spec(spec: GarmentSpec) -> PatternIR:
         design_id=spec.design_id,
         pieces=[_front(spec), _back(spec, left)],
         seams=[_seam("side", "side"), _seam("top", "top")],
+        parameters=_parameters(_length(spec)),
     )
