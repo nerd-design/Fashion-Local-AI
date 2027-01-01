@@ -5,6 +5,7 @@ from __future__ import annotations
 import math
 
 from fdx_schema import Contour, Notch, PatternIR, Piece
+from fdx_schema import curves as K
 from fdx_schema import rtvc as C
 
 from . import geom as G
@@ -41,13 +42,16 @@ def frame(ir: PatternIR) -> tuple[float, float, float, float]:
 
 def notch_segment(piece: Piece, notch: Notch) -> tuple[G.Pt, G.Pt]:
     """Notch drawn from its position on the sewing line outward, ``depth_mm`` long."""
-    seg = next(s for s in piece.outline.segments if s.edge_id == notch.edge_id)
-    dx, dy = seg.end.x - seg.start.x, seg.end.y - seg.start.y
-    n = math.hypot(dx, dy)
-    ring = [(s.start.x, s.start.y) for s in piece.outline.segments]
-    sign = 1.0 if G.signed_area(ring) > 0 else -1.0
-    nx, ny = sign * dy / n, -sign * dx / n
+    edge = piece.outline.edge_pts(notch.edge_id)
     p = (notch.position.x, notch.position.y)
+    s = K.project(edge, p)[0]
+    total = K.edge_length(edge)
+    a = K.point_at(edge, max(s - 0.05, 0.0))
+    b = K.point_at(edge, min(s + 0.05, total))
+    dx, dy = b[0] - a[0], b[1] - a[1]
+    n = math.hypot(dx, dy)
+    sign = 1.0 if G.signed_area(piece.outline.ring()) > 0 else -1.0
+    nx, ny = sign * dy / n, -sign * dx / n
     return p, (p[0] + nx * notch.depth_mm, p[1] + ny * notch.depth_mm)
 
 

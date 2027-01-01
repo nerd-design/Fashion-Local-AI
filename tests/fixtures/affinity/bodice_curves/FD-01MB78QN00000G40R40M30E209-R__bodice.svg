@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN" "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">
+<svg width="100%" height="100%" viewBox="0 0 14044 9934" version="1.1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" xml:space="preserve" xmlns:affinity="https://www.affinity.studio/" style="fill-rule:evenodd;clip-rule:evenodd;stroke-linecap:round;stroke-linejoin:round;stroke-miterlimit:2;">
+    <g id="CALIBRATION" transform="matrix(0.5,0,0,0.5,2928.291991,6579.59106)">
+        <rect id="LWPOLYLINE" x="-826.772" y="236.22" width="590.551" height="590.551" style="fill:none;stroke:rgb(255,0,255);stroke-width:5.91px;"/>
+        <path id="LINE" d="M-826.772,236.22L-826.772,177.165" style="fill:none;stroke:rgb(255,0,255);stroke-width:5.91px;"/>
+        <g id="TEXT" transform="matrix(11.811024,0,0,11.811024,-826.771654,909.448819)">
+            <text kerning="0" x="0px" y="0px" style="font-family:'ArialMT', 'Arial', sans-serif;font-size:4.191px;font-kerning:none;fill:none;stroke:rgb(255,0,255);stroke-width:0.5px;">CALIBR<tspan style="letter-spacing:-0.31px">A</tspan>TION 50 mm - DO NO<tspan style="letter-spacing:-0.08px">T</tspan> SCALE OR EDIT</text>
+        </g>
+    </g>
+    <g id="CUT" transform="matrix(0.5,0,0,0.5,2928.291991,6579.59106)">
+        <path id="SPLINE" d="M0,0L5551.181,0L5551.181,-4960.63L5433.071,-4960.63C4961.82,-4960.63 4557.997,-5331.434 4511.225,-5799.154C4463.981,-6271.595 4416.737,-6744.036 4369.493,-7216.477C4365.947,-7251.929 4362.402,-7287.382 4358.857,-7322.835L0,-7322.835L0,0Z" style="fill:none;stroke:rgb(255,0,0);stroke-width:5.91px;"/>
+        <path id="SPLINE1" affinity:id="SPLINE" d="M6141.732,0L11692.913,0L11692.913,-7322.835L7334.057,-7322.835C7330.511,-7287.382 7326.966,-7251.929 7323.421,-7216.477C7276.177,-6744.036 7228.933,-6271.595 7181.689,-5799.154C7134.917,-5331.434 6731.094,-4960.63 6259.843,-4960.63L6141.732,-4960.63L6141.732,0Z" style="fill:none;stroke:rgb(255,0,0);stroke-width:5.91px;"/>
+        <path id="SPLINE2" affinity:id="SPLINE" d="M13247.492,0L16280.067,0C16608.438,-1847.084 16936.808,-3694.168 17265.178,-5541.251C17221.672,-5544.455 17178.165,-5547.659 17134.658,-5550.862C16958.213,-5563.855 16791.25,-5635.504 16643.141,-5729.198C16507.018,-5815.31 16383.983,-5921.392 16271.612,-6036.434C16188.438,-6121.585 16110.788,-6212.315 16039.37,-6307.539C16008.388,-6348.849 15978.854,-6391.244 15949.204,-6433.511C15910.626,-6488.504 15872.269,-6543.65 15833.199,-6598.296C15740.747,-6727.606 15645.258,-6855.034 15541.042,-6975.176C15469.116,-7058.095 15393.27,-7138.038 15310.654,-7210.442C15159.652,-7342.78 14971.859,-7522.52 14763.78,-7522.52C14555.7,-7522.52 14367.907,-7342.78 14216.905,-7210.442C14134.289,-7138.038 14058.443,-7058.095 13986.517,-6975.176C13882.301,-6855.034 13786.812,-6727.606 13694.36,-6598.296C13655.29,-6543.65 13616.933,-6488.504 13578.355,-6433.511C13548.705,-6391.244 13519.171,-6348.849 13488.189,-6307.539C13416.771,-6212.315 13339.121,-6121.585 13255.948,-6036.434C13143.576,-5921.392 13020.541,-5815.31 12884.418,-5729.198C12736.309,-5635.504 12569.346,-5563.855 12392.901,-5550.862C12349.394,-5547.659 12305.887,-5544.455 12262.381,-5541.251C12590.751,-3694.168 12919.121,-1847.084 13247.492,0Z" style="fill:none;stroke:rgb(255,0,0);stroke-width:5.91px;"/>
+    </g>
+    <g id="SEW" transform="matrix(0.5,0,0,0.5,2928.291991,6579.59106)">
+        <path id="SPLINE3" affinity:id="SPLINE" d="M118.11,-118.11L5433.071,-118.11L5433.071,-4842.52C4901.575,-4842.52 4068.587,-5186.543 4015.701,-5715.402C3968.691,-6185.498 4298.978,-6734.628 4251.969,-7204.724L118.11,-7204.724L118.11,-118.11Z" style="fill:none;stroke:rgb(0,0,255);stroke-width:5.91px;"/>
+        <path id="SPLINE4" affinity:id="SPLINE" d="M6259.843,-118.11L11574.803,-118.11L11574.803,-7204.724L7440.945,-7204.724C7393.935,-6734.628 7346.222,-6257.498 7299.213,-5787.402C7246.327,-5258.543 6791.339,-4842.52 6259.843,-4842.52L6259.843,-118.11Z" style="fill:none;stroke:rgb(0,0,255);stroke-width:5.91px;"/>
+        <path id="SPLINE5" affinity:id="SPLINE" d="M13346.457,-118.11L16181.102,-118.11C16496.063,-1889.764 16811.024,-3661.417 17125.984,-5433.071C16606.299,-5471.338 16157.48,-5953.209 15944.882,-6236.673C15732.283,-6520.138 15230.22,-7422.41 14757.78,-7422.41C14285.339,-7422.41 13795.276,-6520.138 13582.677,-6236.673C13370.079,-5953.209 12921.26,-5471.338 12401.575,-5433.071C12716.535,-3661.417 13031.496,-1889.764 13346.457,-118.11Z" style="fill:none;stroke:rgb(0,0,255);stroke-width:5.91px;"/>
+    </g>
+    <g id="INTERNAL" transform="matrix(0.5,0,0,0.5,2928.291991,6579.59106)">
+        <path id="LWPOLYLINE1" affinity:id="LWPOLYLINE" d="M3838.583,-118.11L4104.331,-1771.654L4370.079,-118.11" style="fill:none;stroke:rgb(0,255,255);stroke-width:5.91px;"/>
+    </g>
+    <g id="GRAIN" transform="matrix(0.5,0,0,0.5,2928.291991,6579.59106)">
+        <path id="LINE1" affinity:id="LINE" d="M2775.591,-1299.213L2775.591,-6023.622" style="fill:none;stroke:rgb(0,255,0);stroke-width:5.91px;"/>
+        <path id="LWPOLYLINE2" affinity:id="LWPOLYLINE" d="M2735.658,-5937.987L2775.591,-6023.622L2815.523,-5937.987" style="fill:none;stroke:rgb(0,255,0);stroke-width:5.91px;"/>
+        <path id="LWPOLYLINE3" affinity:id="LWPOLYLINE" d="M2815.523,-1384.848L2775.591,-1299.213L2735.658,-1384.848" style="fill:none;stroke:rgb(0,255,0);stroke-width:5.91px;"/>
+        <path id="LINE2" affinity:id="LINE" d="M8917.323,-1299.213L8917.323,-6023.622" style="fill:none;stroke:rgb(0,255,0);stroke-width:5.91px;"/>
+        <path id="LWPOLYLINE4" affinity:id="LWPOLYLINE" d="M8877.39,-5937.987L8917.323,-6023.622L8957.255,-5937.987" style="fill:none;stroke:rgb(0,255,0);stroke-width:5.91px;"/>
+        <path id="LWPOLYLINE5" affinity:id="LWPOLYLINE" d="M8957.255,-1384.848L8917.323,-1299.213L8877.39,-1384.848" style="fill:none;stroke:rgb(0,255,0);stroke-width:5.91px;"/>
+        <path id="LINE3" affinity:id="LINE" d="M14763.78,-708.661L14763.78,-4844.52" style="fill:none;stroke:rgb(0,255,0);stroke-width:5.91px;"/>
+        <path id="LWPOLYLINE6" affinity:id="LWPOLYLINE" d="M14723.847,-4756.884L14763.78,-4842.52L14803.712,-4756.884" style="fill:none;stroke:rgb(0,255,0);stroke-width:5.91px;"/>
+        <path id="LWPOLYLINE7" affinity:id="LWPOLYLINE" d="M14803.712,-794.297L14763.78,-708.661L14723.847,-794.297" style="fill:none;stroke:rgb(0,255,0);stroke-width:5.91px;"/>
+    </g>
+    <g id="NOTCH" transform="matrix(0.5,0,0,0.5,2928.291991,6579.59106)">
+        <path id="LINE4" affinity:id="LINE" d="M5433.071,-1299.213L5503.937,-1299.213" style="fill:none;stroke:rgb(255,127,0);stroke-width:5.91px;"/>
+        <path id="LINE5" affinity:id="LINE" d="M5433.071,-3661.417L5503.937,-3661.417" style="fill:none;stroke:rgb(255,127,0);stroke-width:5.91px;"/>
+        <path id="LINE6" affinity:id="LINE" d="M118.11,-1889.764L47.244,-1889.764" style="fill:none;stroke:rgb(255,127,0);stroke-width:5.91px;"/>
+        <path id="LINE7" affinity:id="LINE" d="M118.11,-5433.071L47.244,-5433.071" style="fill:none;stroke:rgb(255,127,0);stroke-width:5.91px;"/>
+        <path id="LINE8" affinity:id="LINE" d="M3070.866,-7204.724L3070.866,-7275.591" style="fill:none;stroke:rgb(255,127,0);stroke-width:5.91px;"/>
+        <path id="LINE9" affinity:id="LINE" d="M4545.889,-5342.269L4606.055,-5379.715" style="fill:none;stroke:rgb(255,127,0);stroke-width:5.91px;"/>
+        <path id="LINE10" affinity:id="LINE" d="M6259.843,-1299.213L6188.976,-1299.213" style="fill:none;stroke:rgb(255,127,0);stroke-width:5.91px;"/>
+        <path id="LINE11" affinity:id="LINE" d="M6259.843,-3661.417L6188.976,-3661.417" style="fill:none;stroke:rgb(255,127,0);stroke-width:5.91px;"/>
+        <path id="LINE12" affinity:id="LINE" d="M8622.047,-7204.724L8622.047,-7275.591" style="fill:none;stroke:rgb(255,127,0);stroke-width:5.91px;"/>
+        <path id="LINE13" affinity:id="LINE" d="M7203.699,-5445.823L7139.723,-5476.302" style="fill:none;stroke:rgb(255,127,0);stroke-width:5.91px;"/>
+        <path id="LINE14" affinity:id="LINE" d="M16081.997,-6067.701L16135.325,-6114.371" style="fill:none;stroke:rgb(255,127,0);stroke-width:5.91px;"/>
+        <path id="LINE15" affinity:id="LINE" d="M13361.115,-5975.316L13309.872,-6024.267" style="fill:none;stroke:rgb(255,127,0);stroke-width:5.91px;"/>
+    </g>
+    <g id="DRILL" transform="matrix(0.5,0,0,0.5,2928.291991,6579.59106)">
+        <path id="CIRCLE" d="M4104.331,-1635.827C4114.109,-1635.827 4122.047,-1643.765 4122.047,-1653.543C4122.047,-1663.321 4114.109,-1671.26 4104.331,-1671.26C4094.553,-1671.26 4086.614,-1663.321 4086.614,-1653.543C4086.614,-1643.765 4094.553,-1635.827 4104.331,-1635.827Z" style="fill:none;stroke:rgb(127,0,255);stroke-width:5.91px;"/>
+        <path id="POINT" d="M4104.331,-1653.543L4104.332,-1653.542" style="fill:none;stroke:rgb(127,0,255);stroke-width:5.91px;"/>
+    </g>
+    <g id="ANNOTATION" transform="matrix(0.5,0,0,0.5,2928.291991,6579.59106)">
+        <g id="TEXT1" affinity:id="TEXT" transform="matrix(11.811024,0,0,11.811024,1830.708661,-3661.417323)">
+            <text kerning="0" x="0px" y="0px" style="font-family:'ArialMT', 'Arial', sans-serif;font-size:13.97px;font-kerning:none;fill:none;stroke:black;stroke-width:0.5px;">FRON<tspan style="letter-spacing:-0.25px">T</tspan> - CU<tspan style="letter-spacing:-0.25px">T</tspan> 2 - MIRRORED</text>
+        </g>
+        <g id="TEXT2" affinity:id="TEXT" transform="matrix(11.811024,0,0,11.811024,7972.440945,-3661.417323)">
+            <text kerning="0" x="0px" y="0px" style="font-family:'ArialMT', 'Arial', sans-serif;font-size:13.97px;font-kerning:none;fill:none;stroke:black;stroke-width:0.5px;">BACK - CU<tspan style="letter-spacing:-0.25px">T</tspan> 2 - MIRRORED</text>
+        </g>
+        <g id="TEXT3" affinity:id="TEXT" transform="matrix(11.811024,0,0,11.811024,13700.787402,-2480.314961)">
+            <text kerning="0" x="0px" y="0px" style="font-family:'ArialMT', 'Arial', sans-serif;font-size:13.97px;font-kerning:none;fill:none;stroke:black;stroke-width:0.5px;">SLEEVE - CU<tspan style="letter-spacing:-0.25px">T</tspan> 2 - MIRRORED</text>
+        </g>
+    </g>
+    <g id="META" transform="matrix(0.5,0,0,0.5,2928.291991,6579.59106)">
+        <g id="TEXT4" affinity:id="TEXT" transform="matrix(11.811024,0,0,11.811024,-826.771654,1003.937008)">
+            <text kerning="0" x="0px" y="0px" style="font-family:'ArialMT', 'Arial', sans-serif;font-size:4.191px;font-kerning:none;fill:none;stroke:rgb(128,128,128);stroke-width:0.5px;">DESIGN_ID FD-01MB78QN00000G40R40M30E209-R</text>
+        </g>
+    </g>
+    <g id="IDFD01MB78QN00000G40R40M30E209R" transform="matrix(0.5,0,0,0.5,2928.291991,6579.59106)">
+        <path id="CIRCLE1" affinity:id="CIRCLE" d="M-885.827,998.031C-882.567,998.031 -879.921,995.385 -879.921,992.126C-879.921,988.867 -882.567,986.22 -885.827,986.22C-889.086,986.22 -891.732,988.867 -891.732,992.126C-891.732,995.385 -889.086,998.031 -885.827,998.031Z" style="fill:none;stroke:rgb(128,128,128);stroke-width:5.91px;"/>
+    </g>
+</svg>

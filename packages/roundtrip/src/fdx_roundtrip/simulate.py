@@ -14,8 +14,9 @@ from ezdxf.disassemble import recursive_decompose
 from ezdxf.document import Drawing
 from ezdxf.filemanagement import new
 from ezdxf.math import Matrix44
+from fdx_schema import curves as K
 from fdx_schema import rtvc as C
-from svgelements import Matrix, Path
+from svgelements import Close, CubicBezier, Matrix, Move, Path
 
 from . import geom as G
 from .dxf_io import load_dxf, to_bytes
@@ -218,6 +219,32 @@ def _text_to_curves(root: ET.Element) -> None:
         parent.remove(el)
 
 
+def _xy(p: Any) -> G.Pt:
+    return (float(p.x), float(p.y))
+
+
+def _split_cubics(root: ET.Element) -> None:
+    """Affinity-style node insertion: every cubic becomes three (exact, de Casteljau)."""
+    for el in root.iter():
+        if _local(el.tag) != "path" or "C" not in (el.get("d") or "").upper():
+            continue
+        out = []
+        for seg in Path(el.get("d", "")):
+            if isinstance(seg, CubicBezier):
+                c = tuple(_xy(p) for p in (seg.start, seg.control1, seg.control2, seg.end))
+                a, rest = K.split(c, 1 / 3)  # type: ignore[arg-type]
+                b, d = K.split(rest, 0.5)
+                for q in (a, b, d):
+                    out.append("C " + " ".join(f"{fmt(x)},{fmt(y)}" for x, y in q[1:]))
+            elif isinstance(seg, Move):
+                out.append("M {},{}".format(*map(fmt, _xy(seg.end))))
+            elif isinstance(seg, Close):
+                out.append("Z")
+            else:
+                out.append("L {},{}".format(*map(fmt, _xy(seg.end))))
+        el.set("d", " ".join(out))
+
+
 def _seq(*steps: Scenario) -> Scenario:
     def run(data: bytes) -> bytes:
         for s in steps:
@@ -248,6 +275,7 @@ SVG_SCENARIOS: dict[str, Scenario] = {
     "S16": _rotate(270),
     "S17": _rotate(7.5),
     "S18": _rotate(12.3456),
+    "S19": _svg(_split_cubics),
 }
 
 # ---------------------------------------------------------------- DXF
@@ -388,9 +416,9 @@ def _d8(doc: Drawing) -> Drawing:
             pts = [mv(v.dxf.location) for v in e.vertices]
             msp.add_polyline2d(pts, close=e.is_closed, dxfattribs=attrs)
         elif t == "SPLINE":
-            msp.add_open_spline(
-                [mv(p) for p in e.control_points], degree=e.dxf.degree, dxfattribs=attrs
-            )
+            sp = msp.add_spline(degree=e.dxf.degree, dxfattribs=attrs)
+            sp.control_points = [(*mv(p), 0.0) for p in e.control_points]
+            sp.knots = list(e.knots)
         elif t == "ARC":
             msp.add_arc(
                 mv(e.dxf.center), e.dxf.radius, e.dxf.start_angle, e.dxf.end_angle, dxfattribs=attrs
@@ -426,6 +454,48 @@ def _d9(doc: Drawing) -> None:
             doc.layers.remove(layer.dxf.name)
 
 
+def _d12(doc: Drawing) -> None:
+    """Curves saved as polylines, as older CAD exporters and Seamly2D do (chord <= 0.05 mm)."""
+    msp = doc.modelspace()
+    for e in list(msp.query("SPLINE")):
+        if e.dxf.degree == 1:
+            continue
+        pts = [(v.x, v.y) for v in e.flattening(0.05)]
+        closed = G.dist(pts[0], pts[-1]) < 1e-9
+        msp.add_lwpolyline(pts[:-1] if closed else pts, close=closed, dxfattribs=_copy_attribs(e))
+        msp.delete_entity(e)
+
+
+def _d13(doc: Drawing) -> None:
+    """Each curve span saved as a SPLINE with fit points and end tangents, straight spans as
+    LINEs, as CAD programs that store curves by fit points do."""
+    msp = doc.modelspace()
+    for e in list(msp.query("SPLINE")):
+        if e.dxf.degree != 3:
+            continue
+        attrs = _copy_attribs(e)
+        for span in e.construction_tool().bezier_decomposition():
+            c = tuple((float(p[0]), float(p[1])) for p in span)
+            if _straight_span(c):
+                msp.add_line(c[0], c[3], dxfattribs=attrs)
+                continue
+            fit = [(*K.bezier(c, k / 8), 0.0) for k in range(9)]  # type: ignore[arg-type]
+            sp = msp.add_spline(fit, degree=3, dxfattribs=attrs)
+            t0, t1 = K.bezier_d(c, 0.0), K.bezier_d(c, 1.0)  # type: ignore[arg-type]
+            sp.dxf.start_tangent = (*t0, 0.0)
+            sp.dxf.end_tangent = (*t1, 0.0)
+        msp.delete_entity(e)
+
+
+def _straight_span(c: tuple[G.Pt, ...]) -> bool:
+    a, d = c[0], c[3]
+    n = G.dist(a, d)
+    return n > 0 and all(
+        abs((d[0] - a[0]) * (q[1] - a[1]) - (d[1] - a[1]) * (q[0] - a[0])) / n < 1e-6
+        for q in (c[1], c[2])
+    )
+
+
 DXF_SCENARIOS: dict[str, Scenario] = {
     "D0": lambda d: d,
     "D1": _dxf(_d1),
@@ -439,6 +509,8 @@ DXF_SCENARIOS: dict[str, Scenario] = {
     "D9": _dxf(_d9),
     "D10": _dxf(_rotate_dxf(90)),
     "D11": _dxf(_rotate_dxf(33)),
+    "D12": _dxf(_d12),
+    "D13": _dxf(_d13),
 }
 
 

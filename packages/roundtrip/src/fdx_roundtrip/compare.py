@@ -7,6 +7,7 @@ from typing import Any
 
 import shapely
 from fdx_schema import Contour, PatternIR, Piece
+from fdx_schema import curves as K
 from shapely.geometry import LinearRing, LineString
 
 from . import geom as G
@@ -15,7 +16,7 @@ DENSIFY = 0.05
 
 
 def _ring(c: Contour) -> list[G.Pt]:
-    return [(s.start.x, s.start.y) for s in c.segments]
+    return c.ring(0.005)
 
 
 def _hd(a: Any, b: Any) -> float:
@@ -27,8 +28,8 @@ def _bbox_wh(ring: list[G.Pt]) -> tuple[float, float]:
     return x1 - x0, y1 - y0
 
 
-def _perimeter(ring: list[G.Pt]) -> float:
-    return G.polyline_length(ring + ring[:1])
+def _perimeter(c: Contour) -> float:
+    return K.edge_length([s.pts() for s in c.segments])
 
 
 def _seam_allowance(p: Piece) -> float:
@@ -58,7 +59,26 @@ def compare_piece(a: Piece, b: Piece) -> tuple[dict[str, float], list[str]]:
     (wa, ha), (wb, hb) = _bbox_wh(sa), _bbox_wh(sb)
     m["bbox_width_diff"] = abs(wa - wb)
     m["bbox_height_diff"] = abs(ha - hb)
-    m["perimeter_diff"] = abs(_perimeter(sa) - _perimeter(sb))
+    m["perimeter_diff"] = abs(_perimeter(a.outline) - _perimeter(b.outline))
+    ca, cb = dict(a.outline.corners()), dict(b.outline.corners())
+    m["corner_max"] = max(
+        (G.dist((p.x, p.y), (cb[e].x, cb[e].y)) for e, p in ca.items() if e in cb), default=0.0
+    )
+    m["edge_max"] = max(
+        (
+            _hd(
+                LineString(K.flatten(a.outline.edge_pts(e), 0.005)),
+                LineString(K.flatten(b.outline.edge_pts(e), 0.005)),
+            )
+            for e in ca
+            if e in cb
+        ),
+        default=0.0,
+    )
+    la = {e: K.edge_length(a.outline.edge_pts(e)) for e in ca}
+    m["edge_length_diff"] = max(
+        (abs(la[e] - K.edge_length(b.outline.edge_pts(e))) for e in ca if e in cb), default=0.0
+    )
     m["seam_allowance_diff"] = abs(_seam_allowance(a) - _seam_allowance(b))
 
     na = [(n.position.x, n.position.y) for n in a.notches]

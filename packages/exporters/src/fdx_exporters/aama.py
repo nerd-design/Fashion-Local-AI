@@ -21,7 +21,8 @@ from ezdxf.layouts.blocklayout import BlockLayout
 from ezdxf.math import Matrix44
 from fdx_roundtrip import geom as G
 from fdx_roundtrip.layout import frame, notch_segment
-from fdx_schema import Contour, CubicSeg, GarmentSpec, PatternIR, Piece
+from fdx_schema import Contour, GarmentSpec, PatternIR, Piece
+from fdx_schema import curves as K
 from fdx_schema import rtvc as C
 
 Profile = Literal["aama", "astm"]
@@ -31,7 +32,6 @@ L_CUT, L_NOTCH, L_GRAIN, L_INTERNAL, L_DRILL, L_SEW, L_TEXT = "1", "4", "7", "8"
 PIECE_LAYERS = {L_CUT, L_NOTCH, "6", L_GRAIN, L_INTERNAL, "11", L_DRILL, L_SEW, "15"}
 TEXT_HEIGHT_MM = 2.5
 LINE_PITCH_MM = 4.0
-CUBIC_STEPS = 16
 ON_BOUNDARY_MM = 0.01
 ENCODING = "cp1252"
 
@@ -40,22 +40,7 @@ ENCODING = "cp1252"
 
 
 def _ring(c: Contour) -> list[G.Pt]:
-    pts: list[G.Pt] = []
-    for s in c.segments:
-        pts.append((s.start.x, s.start.y))
-        if isinstance(s, CubicSeg):
-            ctrl = [(p.x, p.y) for p in (s.start, s.c1, s.c2, s.end)]
-            pts += [_bezier(ctrl, i / CUBIC_STEPS) for i in range(1, CUBIC_STEPS)]
-    return pts
-
-
-def _bezier(c: Sequence[G.Pt], t: float) -> G.Pt:
-    u = 1 - t
-    w = (u**3, 3 * u * u * t, 3 * u * t * t, t**3)
-    return (
-        sum(a * p[0] for a, p in zip(w, c, strict=True)),
-        sum(a * p[1] for a, p in zip(w, c, strict=True)),
-    )
+    return c.ring()
 
 
 def _ray_hit(p: G.Pt, d: G.Pt, ring: Sequence[G.Pt]) -> G.Pt | None:
@@ -277,11 +262,25 @@ def _ring_dev(a: Sequence[G.Pt], b: Sequence[G.Pt]) -> float:
     )
 
 
+def curve_chord_dev(found: Sequence[G.Pt], contour: Contour) -> float:
+    """Largest distance from a written polyline ring (vertices and chord midpoints, where a
+    chord is farthest from its arc) to the exact IR curves."""
+    segs = [q.pts() for q in contour.segments]
+    ring = list(found)
+    probes = ring + [
+        ((a[0] + b[0]) / 2, (a[1] + b[1]) / 2)
+        for a, b in zip(ring, ring[1:] + ring[:1], strict=True)
+    ]
+    return max(K.distance(segs, q, near=1.0) for q in probes)
+
+
 def _nearest_dev(found: Sequence[G.Pt], want: Sequence[G.Pt]) -> float:
     return max((min(G.dist(w, f) for f in found) for w in want), default=0.0)
 
 
-def _check_piece(f: AamaPiece, p: Piece, issues: list[str]) -> dict[str, float]:
+def _check_piece(
+    f: AamaPiece, p: Piece, issues: list[str], chords: list[float]
+) -> dict[str, float]:
     dev: dict[str, float] = {}
     name = p.name
     if bad := sorted(set(f.layers) - PIECE_LAYERS):
@@ -291,13 +290,17 @@ def _check_piece(f: AamaPiece, p: Piece, issues: list[str]) -> dict[str, float]:
         return dev
     boundary = f.boundaries[0]
     dev["boundary"] = _ring_dev(boundary, _ring(p.cut_line or p.outline))
+    chord = curve_chord_dev(boundary, p.cut_line or p.outline)
+    if chord > K.FLATTEN_TOLERANCE_MM + 1e-6:
+        issues.append(f"{name}: cut line is {chord:.4f} mm from the true curve")
     if len(f.sew_lines) != 1:
         issues.append(f"{name}: needs exactly one closed layer-14 sew line")
     else:
         dev["sew"] = _ring_dev(f.sew_lines[0], _ring(p.outline))
+        chord = max(chord, curve_chord_dev(f.sew_lines[0], p.outline))
+    chords.append(chord)
     if len(f.notches) != len(p.notches):
         issues.append(f"{name}: {len(f.notches)} notch lines, expected {len(p.notches)}")
-    sew = _ring(p.outline)
     on_boundary: list[G.Pt] = []
     for line in f.notches:
         a, b = sorted(line, key=lambda q: G.dist_point_ring(q, boundary))
@@ -307,7 +310,8 @@ def _check_piece(f: AamaPiece, p: Piece, issues: list[str]) -> dict[str, float]:
             issues.append(f"{name}: notch line points outward at {a}")
         on_boundary.append(a)
     if on_boundary and p.notches:
-        on_sew = [_closest_on_ring(a, sew) for a in on_boundary]
+        outline = [q.pts() for q in p.outline.segments]
+        on_sew = [K.project(outline, a)[2] for a in on_boundary]
         dev["notches"] = _nearest_dev(on_sew, [(n.position.x, n.position.y) for n in p.notches])
     if len(f.grain) != 1:
         issues.append(f"{name}: needs exactly one layer-7 grain line")
@@ -364,9 +368,10 @@ def check_production_dxf(data: bytes, ir: PatternIR, profile: Profile = "aama") 
             f"blocks {sorted(f.pieces)} do not match pieces {[p.name for p in ir.pieces]}"
         )
     devs: dict[str, dict[str, float]] = {}
+    chords: list[float] = []
     for p in ir.pieces:
         if p.name in f.pieces:
-            devs[p.name] = _check_piece(f.pieces[p.name], p, issues)
+            devs[p.name] = _check_piece(f.pieces[p.name], p, issues, chords)
     max_dev = max((v for d in devs.values() for v in d.values()), default=math.inf)
     if max_dev > C.TOLERANCE_MM:
         issues.append(f"read-back deviates {max_dev:.4f} mm > {C.TOLERANCE_MM} mm")
@@ -375,6 +380,7 @@ def check_production_dxf(data: bytes, ir: PatternIR, profile: Profile = "aama") 
         "dxfversion": f.dxfversion,
         "audit_errors": f.audit_errors,
         "max_dev_mm": max_dev,
+        "curve_chord_mm": round(max(chords, default=0.0), 6),
         "metrics": devs,
         "issues": issues,
         "ok": not issues,

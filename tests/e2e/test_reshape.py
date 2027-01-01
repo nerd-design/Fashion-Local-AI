@@ -15,8 +15,10 @@ from fdx_pattern_finalizer.cli import main
 from fdx_roundtrip import LocalDraftStore, bodice_from_spec, compare_ir, read_dxf, read_svg
 from fdx_roundtrip import geom as G
 from fdx_roundtrip.dxf_io import write_dxf
+from fdx_roundtrip.sample import CAP_EASE_MM, cap_height
 from fdx_roundtrip.svg_io import write_svg
 from fdx_schema import GarmentSpec, PatternIR, Piece
+from fdx_schema import curves as K
 
 ROOT = Path(__file__).resolve().parents[2]
 OUT = ROOT / "artifacts" / "reshape-e2e" / datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ")
@@ -40,8 +42,7 @@ def _bbox(p: Piece) -> tuple[float, float, float, float]:
 
 
 def _edge_len(p: Piece, edge: str) -> float:
-    s = next(s for s in p.outline.segments if s.edge_id == edge)
-    return s.start.dist(s.end)
+    return K.edge_length(p.outline.edge_pts(edge))
 
 
 def test_reshape_all_parameters(ir: PatternIR, spec: GarmentSpec) -> None:
@@ -58,7 +59,7 @@ def test_reshape_all_parameters(ir: PatternIR, spec: GarmentSpec) -> None:
     assert _edge_len(front, "front.top") == pytest.approx(350.0)
 
     _, sy0, _, sy1 = _bbox(sleeve)
-    assert sy1 - sy0 == pytest.approx(520.0 + 100.0)
+    assert sy1 - sy0 == pytest.approx(520.0 + cap_height())
     assert _edge_len(sleeve, "sleeve.underarm_b") == pytest.approx(
         _edge_len(sleeve, "sleeve.underarm_f")
     )
@@ -67,7 +68,7 @@ def test_reshape_all_parameters(ir: PatternIR, spec: GarmentSpec) -> None:
         ("sleeve.cap_back", "back.armhole"),
     ):
         assert _edge_len(sleeve, cap) == pytest.approx(
-            _edge_len(front if "front" in armhole else back, armhole)
+            _edge_len(front if "front" in armhole else back, armhole) + CAP_EASE_MM
         )
 
     side = next(s for s in front.outline.segments if s.edge_id == "front.side")

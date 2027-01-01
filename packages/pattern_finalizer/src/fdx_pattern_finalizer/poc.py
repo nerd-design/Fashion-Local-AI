@@ -35,6 +35,7 @@ class Case:
     expect_id_source: str | None = None
     check_source: bool = False
     edit: str | None = None
+    expect_valid: bool = False
     expect_issue: tuple[str, str] | None = None
 
     @property
@@ -96,10 +97,31 @@ MATRIX: tuple[Case, ...] = (
     _c("D10", source="mm"),
     _c("D11", source="mm"),
     _c("D3", "D4", "D11", source="mm"),
+    # Curves: extra nodes, curves as polylines, fit-point splines.
+    _c("S19", source="mm"),
+    _c("S11", "S19", "S7", source="px@300", id_source="id_layer"),
+    _c("D12", source="mm"),
+    _c("D13", source="mm"),
+    _c("D12", "D11", source="mm"),
     # Design edits that break a seam: Stage 2 must stop with an error naming the seam.
     Case("V1+S0", ("S0",), edit="V1", expect_issue=("seam_length", "front.side<->back.side")),
     Case("V2+S4", ("S4",), edit="V2", expect_issue=("notch_count", "front.side<->back.side")),
     Case("V3+D0", ("D0",), edit="V3", expect_issue=("notch_match", "front.side<->back.side")),
+    Case(
+        "V4+S0",
+        ("S0",),
+        edit="V4",
+        expect_issue=("ease_out_of_range", "front.armhole<->sleeve.cap_front"),
+    ),
+    Case(
+        "V5+D0",
+        ("D0",),
+        edit="V5",
+        expect_issue=("notch_match", "front.armhole<->sleeve.cap_front"),
+    ),
+    # A valid curve edit (cap reshaped, same length): Stage 2 must accept it.
+    Case("V6+S11", ("S11",), edit="V6", expect_valid=True),
+    Case("V6+D12", ("D12",), edit="V6", expect_valid=True),
 )
 
 
@@ -167,6 +189,12 @@ def run_case(
         result["passed"] = bool(hit)
         if not hit:
             result["failures"] = [f"expected a {code} error on seam {seam}"]
+        return result
+    if case.expect_valid:
+        errs = errors(issues)
+        result["passed"] = not errs
+        if errs:
+            result["failures"] = [f"validation: {i}" for i in errs]
         return result
     cmp = compare_ir(ir, rec)
     if cmp["max_dev_mm"] > C.TOLERANCE_MM:
