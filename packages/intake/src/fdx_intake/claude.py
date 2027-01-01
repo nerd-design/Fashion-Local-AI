@@ -127,6 +127,11 @@ class ClaudeIntake:
         except anthropic.RateLimitError as e:
             raise IntakeError("Claude API rate limit reached; try again in a minute") from e
         except anthropic.BadRequestError as e:
+            if "credit balance" in e.message:
+                raise IntakeError(
+                    "Claude API: the Console organization has no credits; add them under "
+                    "Billing at https://platform.claude.com"
+                ) from e
             raise IntakeError(f"Claude API rejected the request: {e.message}") from e
         except anthropic.APIStatusError as e:
             raise IntakeError(f"Claude API error {e.status_code}: {e.message}") from e
