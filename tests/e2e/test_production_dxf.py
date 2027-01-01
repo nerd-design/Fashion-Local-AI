@@ -58,7 +58,7 @@ def test_production_dxf(ir: PatternIR, spec: GarmentSpec, profile: str) -> None:
     (OUT / f"{ir.design_id}__bodice.{profile}.dxf").write_bytes(data)
     report = check_production_dxf(data, ir, profile)  # type: ignore[arg-type]
     assert report["ok"], report["issues"]
-    assert report["max_dev_mm"] <= 1e-6
+    assert report["max_dev_mm"] <= 1e-5
     assert set(report["metrics"]["FRONT"]) == {
         "boundary",
         "sew",

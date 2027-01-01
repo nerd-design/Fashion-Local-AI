@@ -5,6 +5,8 @@ from __future__ import annotations
 import math
 from collections.abc import Iterable, Sequence
 
+from fdx_schema import curves as K
+
 Pt = tuple[float, float]
 Affine = tuple[float, float, float, float, float, float]
 
@@ -183,3 +185,75 @@ def offset_ring(ring: Sequence[Pt], distance: float) -> list[Pt]:
         t = ((q[0] - p[0]) * e[1] - (q[1] - p[1]) * e[0]) / den
         out.append((p[0] + t * d[0], p[1] + t * d[1]))
     return out
+
+
+def reverse_path(segs: Sequence[K.Seg]) -> list[K.Seg]:
+    return [tuple(reversed(s)) for s in reversed(segs)]  # type: ignore[misc]
+
+
+def path_length(segs: Sequence[K.Seg]) -> float:
+    return sum(dist(s[0], s[-1]) for s in segs)
+
+
+def chain_paths(
+    paths: list[list[K.Seg]], tol: float
+) -> tuple[list[list[K.Seg]], list[list[K.Seg]]]:
+    """Like :func:`chain_polylines` for chains of line and cubic segments. Joined ends snap to
+    one point. Returns ``(closed_paths, open_paths)``."""
+    pool = sorted((list(p) for p in paths if p), key=path_length, reverse=True)
+    closed: list[list[K.Seg]] = []
+    opened: list[list[K.Seg]] = []
+
+    def snap(seg: K.Seg, start: Pt | None = None, end: Pt | None = None) -> K.Seg:
+        pts = list(seg)
+        if start is not None:
+            pts[0] = start
+        if end is not None:
+            pts[-1] = end
+        return tuple(pts)  # type: ignore[return-value]
+
+    while pool:
+        cur = pool.pop(0)
+        while dist(cur[0][0], cur[-1][-1]) > tol:
+            best: tuple[float, int, list[K.Seg]] | None = None
+            for i, other in enumerate(pool):
+                if dist(cur[-1][-1], other[0][0]) <= tol:
+                    nxt = other
+                elif dist(cur[-1][-1], other[-1][-1]) <= tol:
+                    nxt = reverse_path(other)
+                else:
+                    nxt = None
+                if nxt is not None:
+                    joined = cur + [snap(nxt[0], start=cur[-1][-1])] + nxt[1:]
+                else:
+                    if dist(cur[0][0], other[-1][-1]) <= tol:
+                        prv = other
+                    elif dist(cur[0][0], other[0][0]) <= tol:
+                        prv = reverse_path(other)
+                    else:
+                        continue
+                    joined = prv[:-1] + [snap(prv[-1], end=cur[0][0])] + cur
+                length = path_length(other)
+                if best is None or length > best[0]:
+                    best = (length, i, joined)
+            if best is None:
+                break
+            pool.pop(best[1])
+            cur = best[2]
+        if dist(cur[0][0], cur[-1][-1]) <= tol and (len(cur) > 2 or any(len(s) == 4 for s in cur)):
+            cur[-1] = snap(cur[-1], end=cur[0][0])
+            closed.append(cur)
+        else:
+            opened.append(cur)
+    return closed, opened
+
+
+def lines_path(points: Sequence[Pt], closed: bool) -> list[K.Seg]:
+    pts = list(points)
+    if closed and len(pts) > 1 and dist(pts[0], pts[-1]) > 0:
+        pts.append(pts[0])
+    return [(a, b) for a, b in zip(pts, pts[1:], strict=False) if dist(a, b) > 0]
+
+
+def apply_path(m: Affine, segs: Sequence[K.Seg]) -> list[K.Seg]:
+    return [tuple(apply(m, p) for p in s) for s in segs]  # type: ignore[misc]

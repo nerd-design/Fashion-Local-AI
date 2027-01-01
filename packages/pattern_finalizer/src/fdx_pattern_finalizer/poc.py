@@ -96,6 +96,12 @@ MATRIX: tuple[Case, ...] = (
     _c("D10", source="mm"),
     _c("D11", source="mm"),
     _c("D3", "D4", "D11", source="mm"),
+    # Curves: extra nodes, curves as polylines, fit-point splines.
+    _c("S19", source="mm"),
+    _c("S11", "S19", "S7", source="px@300", id_source="id_layer"),
+    _c("D12", source="mm"),
+    _c("D13", source="mm"),
+    _c("D12", "D11", source="mm"),
     # Design edits that break a seam: Stage 2 must stop with an error naming the seam.
     Case("V1+S0", ("S0",), edit="V1", expect_issue=("seam_length", "front.side<->back.side")),
     Case("V2+S4", ("S4",), edit="V2", expect_issue=("notch_count", "front.side<->back.side")),

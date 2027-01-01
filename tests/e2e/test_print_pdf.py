@@ -101,7 +101,7 @@ def test_letter_turns_pieces_to_save_tiles(ir: PatternIR) -> None:
 def test_sheet_fits_only_with_turning(ir: PatternIR) -> None:
     from fdx_exporters.print_pdf import _pack, _plan_sheet
 
-    sheet = (940.0, 1130.0)
+    sheet = (940.0, 1160.0)
     assert all(_pack(ir, page[0] - 20)[2][1] > page[1] - 20 for page in (sheet, sheet[::-1]))
     plan = _plan_sheet(ir, "custom", sheet)
     assert plan is not None and plan.size_mm[1] <= plan.page_mm[1] - 20

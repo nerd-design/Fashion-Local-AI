@@ -347,6 +347,11 @@ def offset_cubic(c: Cubic, d: float, tol: float = FLATTEN_TOLERANCE_MM) -> list[
     return out
 
 
+def cubic_t_near(c: Cubic, p: Pt) -> float:
+    """Curve parameter of the cubic point nearest ``p``."""
+    return _project_cubic(c, p)
+
+
 def project_cubic_point(c: Cubic, p: Pt) -> Pt:
     return bezier(c, _project_cubic(c, p))
 

@@ -22,6 +22,7 @@ from ezdxf.math import Matrix44
 from fdx_roundtrip import geom as G
 from fdx_roundtrip.layout import frame, notch_segment
 from fdx_schema import Contour, GarmentSpec, PatternIR, Piece
+from fdx_schema import curves as K
 from fdx_schema import rtvc as C
 
 Profile = Literal["aama", "astm"]
@@ -281,7 +282,6 @@ def _check_piece(f: AamaPiece, p: Piece, issues: list[str]) -> dict[str, float]:
         dev["sew"] = _ring_dev(f.sew_lines[0], _ring(p.outline))
     if len(f.notches) != len(p.notches):
         issues.append(f"{name}: {len(f.notches)} notch lines, expected {len(p.notches)}")
-    sew = _ring(p.outline)
     on_boundary: list[G.Pt] = []
     for line in f.notches:
         a, b = sorted(line, key=lambda q: G.dist_point_ring(q, boundary))
@@ -291,7 +291,8 @@ def _check_piece(f: AamaPiece, p: Piece, issues: list[str]) -> dict[str, float]:
             issues.append(f"{name}: notch line points outward at {a}")
         on_boundary.append(a)
     if on_boundary and p.notches:
-        on_sew = [_closest_on_ring(a, sew) for a in on_boundary]
+        outline = [q.pts() for q in p.outline.segments]
+        on_sew = [K.project(outline, a)[2] for a in on_boundary]
         dev["notches"] = _nearest_dev(on_sew, [(n.position.x, n.position.y) for n in p.notches])
     if len(f.grain) != 1:
         issues.append(f"{name}: needs exactly one layer-7 grain line")

@@ -2,17 +2,17 @@
 
 from __future__ import annotations
 
-import math
 import re
 import xml.etree.ElementTree as ET
 from collections.abc import Iterator
 from typing import Any
 
 from fdx_schema import CubicSeg, PatternIR, Piece
+from fdx_schema import curves as K
 from fdx_schema import rtvc as C
 from fdx_schema.design_id import to_layer_name
 from fdx_schema.rtvc import ReservedLayer as L
-from svgelements import Close, Line, Matrix, Move, Path
+from svgelements import Arc, Close, CubicBezier, Line, Matrix, Move, Path, QuadraticBezier
 
 from . import geom as G
 from .colors import parse_css_color
@@ -32,7 +32,6 @@ for _p, _u in NAMESPACES.items():
 
 FONT = "Helvetica, Arial, sans-serif"
 DRILL_RADIUS_MM = 1.5
-CURVE_STEPS = 64
 
 
 def fmt(v: float) -> str:
@@ -252,49 +251,87 @@ def _xy(p: Any) -> G.Pt:
     return (float(p.x), float(p.y))
 
 
-def _flatten_path(d: str) -> Iterator[tuple[list[G.Pt], bool]]:
+Shape = tuple[list[G.Pt], bool, list[K.Seg]]
+_KAPPA = 0.5522847498307936
+
+
+def _path_segs(d: str) -> Iterator[tuple[list[K.Seg], bool]]:
+    """Subpaths as exact lines and cubics (quadratics raised, arcs as cubics)."""
     for sub in Path(d).as_subpaths():
-        pts: list[G.Pt] = []
+        segs: list[K.Seg] = []
         closed = False
+        start: G.Pt | None = None
         for seg in sub:
             if isinstance(seg, Move):
-                pts.append(_xy(seg.end))
+                start = _xy(seg.end)
             elif isinstance(seg, Close):
                 closed = True
+                if segs and G.dist(segs[-1][-1], segs[0][0]) > 0:
+                    segs.append((segs[-1][-1], segs[0][0]))
             elif isinstance(seg, Line):
-                pts.append(_xy(seg.end))
-            else:
-                for k in range(1, CURVE_STEPS + 1):
-                    p = seg.point(k / CURVE_STEPS)
-                    pts.append(_xy(p))
-        if pts:
-            yield pts, closed
+                segs.append((_xy(seg.start), _xy(seg.end)))
+            elif isinstance(seg, CubicBezier):
+                segs.append((_xy(seg.start), _xy(seg.control1), _xy(seg.control2), _xy(seg.end)))
+            elif isinstance(seg, QuadraticBezier):
+                a, c, b = _xy(seg.start), _xy(seg.control), _xy(seg.end)
+                segs.append(
+                    (
+                        a,
+                        (a[0] + 2 / 3 * (c[0] - a[0]), a[1] + 2 / 3 * (c[1] - a[1])),
+                        (b[0] + 2 / 3 * (c[0] - b[0]), b[1] + 2 / 3 * (c[1] - b[1])),
+                        b,
+                    )
+                )
+            elif isinstance(seg, Arc):
+                for cb in seg.as_cubic_curves():
+                    segs.append((_xy(cb.start), _xy(cb.control1), _xy(cb.control2), _xy(cb.end)))
+        segs = [q for q in segs if G.dist(q[0], q[-1]) > 0 or len(q) == 4]
+        if segs:
+            yield segs, closed
+        elif start is not None:
+            yield [(start, start)], False
 
 
-def _shape_points(el: ET.Element, tag: str) -> list[tuple[list[G.Pt], bool]]:
+def _ellipse(cx: float, cy: float, rx: float, ry: float) -> list[K.Seg]:
+    kx, ky = _KAPPA * rx, _KAPPA * ry
+    e, n, w, s_ = (cx + rx, cy), (cx, cy + ry), (cx - rx, cy), (cx, cy - ry)
+    return [
+        (e, (cx + rx, cy + ky), (cx + kx, cy + ry), n),
+        (n, (cx - kx, cy + ry), (cx - rx, cy + ky), w),
+        (w, (cx - rx, cy - ky), (cx - kx, cy - ry), s_),
+        (s_, (cx + kx, cy - ry), (cx + rx, cy - ky), e),
+    ]
+
+
+def _shape_points(el: ET.Element, tag: str) -> list[Shape]:
     g = el.get
+    paths: list[tuple[list[K.Seg], bool]] = []
     if tag == "path":
-        return list(_flatten_path(g("d") or ""))
-    if tag == "rect":
+        paths = list(_path_segs(g("d") or ""))
+    elif tag == "rect":
         x, y, w, h = _num(g("x")), _num(g("y")), _num(g("width")), _num(g("height"))
-        return [([(x, y), (x + w, y), (x + w, y + h), (x, y + h)], True)]
-    if tag == "line":
-        return [([(_num(g("x1")), _num(g("y1"))), (_num(g("x2")), _num(g("y2")))], False)]
-    if tag in ("polyline", "polygon"):
+        paths = [(G.lines_path([(x, y), (x + w, y), (x + w, y + h), (x, y + h)], True), True)]
+    elif tag == "line":
+        a, b = (_num(g("x1")), _num(g("y1"))), (_num(g("x2")), _num(g("y2")))
+        paths = [([(a, b)], False)]
+    elif tag in ("polyline", "polygon"):
         nums = [float(n) for n in _NUM.findall(g("points") or "")]
         pts = list(zip(nums[0::2], nums[1::2], strict=False))
-        return [(pts, tag == "polygon")]
-    if tag in ("circle", "ellipse"):
+        paths = [(G.lines_path(pts, tag == "polygon"), tag == "polygon")]
+    elif tag in ("circle", "ellipse"):
         cx, cy = _num(g("cx")), _num(g("cy"))
         rx = _num(g("r")) if tag == "circle" else _num(g("rx"))
         ry = _num(g("r")) if tag == "circle" else _num(g("ry"))
-        n = CURVE_STEPS
-        ring = [
-            (cx + rx * math.cos(2 * math.pi * k / n), cy + ry * math.sin(2 * math.pi * k / n))
-            for k in range(n)
-        ]
-        return [(ring, True)]
-    return []
+        paths = [(_ellipse(cx, cy, rx, ry), True)]
+    out: list[Shape] = []
+    for segs, closed in paths:
+        if not segs:
+            continue
+        pts = K.flatten(segs)
+        if closed and len(pts) > 1 and G.dist(pts[0], pts[-1]) == 0:
+            pts = pts[:-1]
+        out.append((pts, closed, segs))
+    return out
 
 
 def extract_svg(data: bytes, file_name: str) -> tuple[list[RawItem], SourceInfo]:
@@ -373,7 +410,7 @@ def extract_svg(data: bytes, file_name: str) -> tuple[list[RawItem], SourceInfo]
         if not shapes:
             skipped[tag] = skipped.get(tag, 0) + 1
             return
-        for pts, closed in shapes:
+        for pts, closed, segs in shapes:
             items.append(
                 RawItem(
                     kind="poly",
@@ -382,6 +419,7 @@ def extract_svg(data: bytes, file_name: str) -> tuple[list[RawItem], SourceInfo]
                     layer=layer,
                     piece=piece,
                     rgb=rgb,
+                    segs=G.apply_path(ctm, segs),
                 )
             )
 

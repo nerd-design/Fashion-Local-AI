@@ -16,6 +16,7 @@ from typing import Any, Literal
 from fdx_schema import (
     CalibrationResult,
     Contour,
+    CubicSeg,
     GrainLine,
     InternalKind,
     InternalLine,
@@ -31,6 +32,7 @@ from fdx_schema import (
     Provenance,
     Seam,
 )
+from fdx_schema import curves as K
 from fdx_schema import rtvc as C
 from fdx_schema.design_id import find_design_ids, from_layer_name
 from fdx_schema.rtvc import ReservedLayer as L
@@ -59,6 +61,7 @@ class RawItem:
     piece: str | None = None
     rgb: RGB | None = None
     aci: int | None = None
+    segs: list[K.Seg] | None = None  # exact lines and cubics, same units as ``points``
 
     def anchor(self) -> G.Pt:
         return G.centroid(self.points)
@@ -111,6 +114,7 @@ class _Shape:
     closed: bool
     text: str | None = None
     radius: float | None = None
+    segs: list[K.Seg] | None = None
 
 
 # ---------------------------------------------------------------- classification + chaining
@@ -125,32 +129,51 @@ def _classify(item: RawItem) -> str | None:
     return layer.value if layer else None
 
 
+def _path_of(it: RawItem, tol: float) -> list[K.Seg]:
+    segs = it.segs if it.segs is not None else G.lines_path(G.dedupe(it.points, tol), it.closed)
+    return [q for q in segs if G.dist(q[0], q[-1]) > tol or (len(q) == 4 and K.seg_length(q) > tol)]
+
+
 def _chain(items: list[RawItem], tol: float) -> list[RawItem]:
     out: list[RawItem] = []
-    loose: dict[tuple[str | None, str | None], list[RawItem]] = defaultdict(list)
+    loose: dict[tuple[str | None, str | None], list[tuple[RawItem, list[K.Seg]]]] = defaultdict(
+        list
+    )
     for it in items:
         if it.kind != "poly":
             out.append(it)
             continue
-        pts = G.dedupe(it.points, tol)
-        if len(pts) < 2:
+        segs = _path_of(it, tol)
+        if not segs:
             continue
-        if it.closed or (len(pts) > 2 and G.dist(pts[0], pts[-1]) <= tol):
-            out.append(_with_points(it, G.open_ring(pts, tol), closed=True))
+        ends_meet = G.dist(segs[0][0], segs[-1][-1]) <= tol
+        if it.closed or (ends_meet and (len(segs) > 2 or any(len(q) == 4 for q in segs))):
+            if not ends_meet:
+                segs.append((segs[-1][-1], segs[0][0]))
+            out.append(_with_path(it, segs, closed=True))
         else:
-            loose[(it.layer, it.piece)].append(_with_points(it, pts, closed=False))
+            loose[(it.layer, it.piece)].append((it, segs))
     for group in loose.values():
-        rings, lines = G.chain_polylines([g.points for g in group], tol)
-        proto = group[0]
-        out += [_with_points(proto, r, closed=True) for r in rings]
-        out += [_with_points(proto, ln, closed=False) for ln in lines]
+        rings, lines = G.chain_paths([g[1] for g in group], tol)
+        proto = group[0][0]
+        out += [_with_path(proto, r, closed=True) for r in rings]
+        out += [_with_path(proto, ln, closed=False) for ln in lines]
+    return out
+
+
+def _with_path(it: RawItem, segs: list[K.Seg], closed: bool) -> RawItem:
+    pts = K.flatten(segs)
+    if closed:
+        pts = pts[:-1]
+    out = _with_points(it, pts, closed)
+    out.segs = segs
     return out
 
 
 def _with_points(it: RawItem, pts: list[G.Pt], closed: bool) -> RawItem:
     return RawItem(
         kind=it.kind, points=pts, closed=closed, text=it.text, radius=it.radius,
-        layer=it.layer, piece=it.piece, rgb=it.rgb, aci=it.aci,
+        layer=it.layer, piece=it.piece, rgb=it.rgb, aci=it.aci, segs=it.segs,
     )  # fmt: skip
 
 
@@ -364,16 +387,10 @@ def _resolve_design_id(
 # ---------------------------------------------------------------- piece assembly
 
 
-def _ccw(ring: list[G.Pt]) -> list[G.Pt]:
-    return ring if G.signed_area(ring) > 0 else ring[::-1]
-
-
-def _rotate_to(ring: list[G.Pt], target: G.Pt | None) -> list[G.Pt]:
-    if target is None:
-        i = min(range(len(ring)), key=lambda k: (round(ring[k][0] + ring[k][1], 6), ring[k][0]))
-    else:
-        i = min(range(len(ring)), key=lambda k: G.dist(ring[k], target))
-    return ring[i:] + ring[:i]
+SHARP_DEG = 15.0
+CORNER_SNAP_MM = 1.0
+CORNER_SEARCH_MM = 25.0
+FIT_TOLERANCE_MM = 0.01
 
 
 def _pt(p: G.Pt) -> Point:
@@ -385,40 +402,166 @@ def _tuple(p: Point) -> G.Pt:
 
 
 def _contour_ring(c: Contour) -> list[G.Pt]:
-    return [_tuple(s.start) for s in c.segments]
+    return c.ring()
 
 
-def _contour(ring: list[G.Pt], edge_ids: list[str] | None) -> Contour:
+def _straight(q: K.Seg) -> bool:
+    """A cubic whose control points lie on its chord (as lines written as cubics)."""
+    if len(q) == 2:
+        return True
+    a, d = q[0], q[3]
+    n = G.dist(a, d)
+    if n == 0:
+        return False
+    for c in (q[1], q[2]):
+        cross = (d[0] - a[0]) * (c[1] - a[1]) - (d[1] - a[1]) * (c[0] - a[0])
+        dot = (d[0] - a[0]) * (c[0] - a[0]) + (d[1] - a[1]) * (c[1] - a[1])
+        if abs(cross) / n > 1e-6 * max(n, 1.0) or not -1e-9 <= dot <= n * n * (1 + 1e-9):
+            return False
+    return True
+
+
+def _turn(a: K.Seg, b: K.Seg) -> float:
+    """Tangent change in degrees where ``a`` ends and ``b`` starts."""
+    u, v = K.tangent_out(a), K.tangent_in(b)
+    return abs(math.degrees(math.atan2(u[0] * v[1] - u[1] * v[0], u[0] * v[0] + u[1] * v[1])))
+
+
+def _clean_ring(segs: list[K.Seg]) -> list[K.Seg]:
+    """Closed path, counter-clockwise, straight cubics as lines, collinear lines merged."""
+    ring: list[K.Seg] = [(q[0], q[3]) if len(q) == 4 and _straight(q) else q for q in segs]
+    if K.signed_area(K.flatten(ring)[:-1]) < 0:
+        ring = G.reverse_path(ring)
+    merged = True
+    while merged and len(ring) > 3:
+        merged = False
+        for i in range(len(ring)):
+            a, b = ring[i - 1], ring[i]
+            if len(a) == 2 and len(b) == 2 and _turn(a, b) < 1e-5:
+                ring[i - 1] = (a[0], b[1])
+                del ring[i]
+                merged = True
+                break
+    return ring
+
+
+def _sharp(ring: list[K.Seg]) -> list[int]:
+    return [i for i in range(len(ring)) if _turn(ring[i - 1], ring[i]) > SHARP_DEG]
+
+
+def _fit_run(run: list[K.Seg]) -> list[K.Seg]:
+    """A smooth run of many short lines (a flattened curve) becomes cubics."""
+    if len(run) < 4 or any(len(q) == 4 for q in run):
+        return run
+    if any(_turn(a, b) > SHARP_DEG for a, b in zip(run, run[1:], strict=False)):
+        return run
+    pts = [q[0] for q in run] + [run[-1][1]]
+    return list(K.fit_cubics(pts, FIT_TOLERANCE_MM))
+
+
+def _split_at(ring: list[K.Seg], p: G.Pt) -> tuple[list[K.Seg], float]:
+    """Insert a node at the ring point nearest ``p``; returns the new ring and the distance."""
+    best = min(range(len(ring)), key=lambda i: K.project([ring[i]], p)[1])
+    q = ring[best]
+    along, d, x = K.project([q], p)
+    if len(q) == 2:
+        parts: list[K.Seg] = [(q[0], x), (x, q[1])]
+    else:
+        t = K.cubic_t_near(q, p)
+        left, right = K.split(q, t)
+        parts = [left, right]
+    parts = [r for r in parts if K.seg_length(r) > 1e-9]
+    return ring[:best] + parts + ring[best + 1 :], d
+
+
+def _corner_nodes(ring: list[K.Seg], ref: Piece, name: str) -> tuple[list[K.Seg], list[int]]:
+    """Node index for each reference corner, in order."""
+    for _ in range(len(ref.outline.corners()) + 1):
+        nodes = [q[0] for q in ring]
+        sharp = _sharp(ring)
+        chosen: list[int] = []
+        split_at: G.Pt | None = None
+        for eid, c in ref.outline.corners():
+            p = _tuple(c)
+            i = min(range(len(nodes)), key=lambda k: G.dist(nodes[k], p))
+            if G.dist(nodes[i], p) > CORNER_SNAP_MM:
+                near = min(sharp, key=lambda k: G.dist(nodes[k], p), default=None)
+                if near is not None and G.dist(nodes[near], p) <= CORNER_SEARCH_MM:
+                    i = near
+                elif K.project(ring, p)[1] <= CORNER_SNAP_MM:
+                    split_at = p
+                    break
+                else:
+                    raise IngestError(
+                        f"piece {name}: corner at the start of {eid} not found "
+                        f"(nearest node {G.dist(nodes[i], p):.1f} mm away)"
+                    )
+            chosen.append(i)
+        if split_at is not None:
+            ring, _ = _split_at(ring, split_at)
+            continue
+        k0 = chosen[0]
+        order = [(i - k0) % len(ring) for i in chosen]
+        if any(b <= a for a, b in zip(order, order[1:], strict=False)):
+            raise IngestError(f"piece {name}: corners are out of order or merged")
+        return ring, chosen
+    raise IngestError(f"piece {name}: corners not found")
+
+
+def _edges(ring: list[K.Seg], name: str, ref: Piece | None) -> list[tuple[str, list[K.Seg]]]:
+    if ref is not None:
+        ring, starts = _corner_nodes(ring, ref, name)
+        ids = ref.outline.edge_ids()
+    else:
+        starts = _sharp(ring) or [0]
+        first = min(
+            range(len(starts)),
+            key=lambda k: (round(ring[starts[k]][0][0] + ring[starts[k]][0][1], 6), k),
+        )
+        starts = starts[first:] + starts[:first]
+        ids = [f"{name.lower()}.e{i}" for i in range(len(starts))]
+    n = len(ring)
+    out = []
+    for k, (eid, a) in enumerate(zip(ids, starts, strict=True)):
+        b = starts[(k + 1) % len(starts)]
+        span = (b - a) % n or n
+        run = [ring[(a + m) % n] for m in range(span)]
+        out.append((eid, _fit_run(run)))
+    return out
+
+
+def _runs(ring: list[K.Seg], start: G.Pt | None) -> list[K.Seg]:
+    """Cut line: rotate to ``start`` (or the lowest-left node) and fit smooth runs."""
+    nodes = [q[0] for q in ring]
+    if start is None:
+        k0 = min(range(len(nodes)), key=lambda k: (round(nodes[k][0] + nodes[k][1], 6), k))
+    else:
+        k0 = min(range(len(nodes)), key=lambda k: G.dist(nodes[k], start))
+    ring = ring[k0:] + ring[:k0]
+    cuts = sorted(set([0] + _sharp(ring)))
+    out: list[K.Seg] = []
+    for a, b in zip(cuts, cuts[1:] + [len(ring)], strict=True):
+        out += _fit_run(ring[a:b])
+    return out
+
+
+def _model(q: K.Seg, edge_id: str | None) -> LineSeg | CubicSeg:
+    if len(q) == 2:
+        return LineSeg(start=_pt(q[0]), end=_pt(q[1]), edge_id=edge_id)
+    return CubicSeg(start=_pt(q[0]), c1=_pt(q[1]), c2=_pt(q[2]), end=_pt(q[3]), edge_id=edge_id)
+
+
+def _contour_of(edges: list[tuple[str | None, list[K.Seg]]]) -> Contour:
+    flat = [(eid, q) for eid, chain in edges for q in chain]
     segs = []
-    for i, a in enumerate(ring):
-        b = ring[(i + 1) % len(ring)]
-        segs.append(LineSeg(start=_pt(a), end=_pt(b), edge_id=edge_ids[i] if edge_ids else None))
+    for i, (eid, q) in enumerate(flat):
+        prev_end = flat[i - 1][1][-1]
+        segs.append(_model((prev_end, *q[1:]), eid))  # type: ignore[arg-type]
     return Contour(segments=segs)
 
 
-def _edge_ids(ring: list[G.Pt], piece: str, ref: Piece | None) -> list[str]:
-    if ref is None:
-        return [f"{piece.lower()}.e{i}" for i in range(len(ring))]
-    ref_segs = [(_tuple(s.start), _tuple(s.end), s.edge_id) for s in ref.outline.segments]
-    ids: list[str] = []
-    for i, a in enumerate(ring):
-        b = ring[(i + 1) % len(ring)]
-        mid = ((a[0] + b[0]) / 2, (a[1] + b[1]) / 2)
-        best = min(ref_segs, key=lambda s: G.dist_point_segment(mid, s[0], s[1]))
-        eid = best[2] or f"{piece.lower()}.e{i}"
-        n, base = 2, eid
-        while eid in ids:
-            eid, n = f"{base}_{n}", n + 1
-        ids.append(eid)
-    return ids
-
-
-def _nearest_edge(p: G.Pt, ring: list[G.Pt], ids: list[str]) -> str:
-    i = min(
-        range(len(ring)),
-        key=lambda k: G.dist_point_segment(p, ring[k], ring[(k + 1) % len(ring)]),
-    )
-    return ids[i]
+def _shape_path(s: _Shape) -> list[K.Seg]:
+    return s.segs if s.segs is not None else G.lines_path(s.points, s.closed)
 
 
 def _line_distance(a: list[G.Pt], b: list[G.Pt]) -> float:
@@ -426,7 +569,7 @@ def _line_distance(a: list[G.Pt], b: list[G.Pt]) -> float:
 
 
 def _build_piece(
-    name: str, cut: list[G.Pt], shapes: list[_Shape], ref: Piece | None, warnings: list[str]
+    name: str, cut: _Shape, shapes: list[_Shape], ref: Piece | None, warnings: list[str]
 ) -> Piece:
     by_layer: dict[str, list[_Shape]] = defaultdict(list)
     for s in shapes:
@@ -435,14 +578,14 @@ def _build_piece(
     sews = [s for s in by_layer[L.SEW.value] if s.closed and s.kind == "poly"]
     if not sews:
         raise IngestError(f"piece {name}: no SEW contour")
-    sew_ring = max(sews, key=lambda s: abs(G.signed_area(s.points))).points
-    sew_ring = G.simplify_collinear(_ccw(G.open_ring(sew_ring, 1e-6)))
-    sew_ring = _rotate_to(sew_ring, _tuple(ref.outline.segments[0].start) if ref else None)
-    ids = _edge_ids(sew_ring, name, ref)
+    sew_shape = max(sews, key=lambda s: abs(G.signed_area(s.points)))
+    edges = _edges(_clean_ring(_shape_path(sew_shape)), name, ref)
+    outline = _contour_of([(e, q) for e, q in edges])
+    sew_ring = outline.ring()
 
-    cut_ring = G.simplify_collinear(_ccw(G.open_ring(cut, 1e-6)))
     ref_cut_start = _tuple(ref.cut_line.segments[0].start) if ref and ref.cut_line else None
-    cut_ring = _rotate_to(cut_ring, ref_cut_start)
+    cut_line = _contour_of([(None, _runs(_clean_ring(_shape_path(cut)), ref_cut_start))])
+    cut_ring = cut_line.ring()
 
     notches: list[Notch] = []
     for s in by_layer[L.NOTCH.value]:
@@ -450,10 +593,9 @@ def _build_piece(
             continue
         a, b = s.points[0], s.points[-1]
         near_end = a if G.dist_point_ring(a, sew_ring) <= G.dist_point_ring(b, sew_ring) else b
-        edge = _nearest_edge(near_end, sew_ring, ids)
-        i = ids.index(edge)
-        pos = G.closest_point_segment(near_end, sew_ring[i], sew_ring[(i + 1) % len(sew_ring)])
-        off = G.dist(near_end, pos)
+        edge, (_, off, pos) = min(
+            ((e, K.project(chain, near_end)) for e, chain in edges), key=lambda t: t[1][1]
+        )
         if off > C.TOLERANCE_MM:
             warnings.append(
                 f"piece {name}: notch on {edge} was {off:.3f} mm off the sewing line; snapped"
@@ -539,8 +681,8 @@ def _build_piece(
         cut_count=ref.cut_count if ref else 1,
         mirrored=ref.mirrored if ref else False,
         fabric_role=ref.fabric_role if ref else Piece.model_fields["fabric_role"].default,
-        outline=_contour(sew_ring, ids),
-        cut_line=_contour(cut_ring, None),
+        outline=outline,
+        cut_line=cut_line,
         seam_allowance_mm=ref.seam_allowance_mm if ref else round(measured_sa, 3),
         grainline=GrainLine(start=_pt(ga), end=_pt(gb)),
         notches=notches,
@@ -570,7 +712,13 @@ def recover(
     if not items:
         raise IngestError("no geometry found")
     if info.y_down:
-        items = [_with_points(it, [(x, -y) for x, y in it.points], it.closed) for it in items]
+        flip: G.Affine = (1.0, 0.0, 0.0, -1.0, 0.0, 0.0)
+        flipped = []
+        for it in items:
+            f = _with_points(it, [(x, -y) for x, y in it.points], it.closed)
+            f.segs = G.apply_path(flip, it.segs) if it.segs is not None else None
+            flipped.append(f)
+        items = flipped
 
     x0, y0, x1, y1 = G.bbox(p for it in items for p in it.points)
     tol = 2e-5 * max(G.dist((x0, y0), (x1, y1)), 1e-9)
@@ -599,6 +747,7 @@ def recover(
             closed=it.closed,
             text=it.text,
             radius=it.radius * mpu if it.radius else None,
+            segs=G.apply_path(to_ir, it.segs) if it.segs is not None else None,
         )
         for it in items
     ]
@@ -667,7 +816,7 @@ def recover(
             next((p for p in reference.pieces if p.name == name), None) if reference else None
         )
         try:
-            pieces.append(_build_piece(name, c.points, members[name], ref_piece, warnings))
+            pieces.append(_build_piece(name, c, members[name], ref_piece, warnings))
         except ValidationError as e:
             raise IngestError(f"piece {name}: {e}") from e
 
