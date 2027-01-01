@@ -409,22 +409,7 @@ def _piece_ops(p: Piece, layer: str, design_id: str, spec: GarmentSpec | None) -
 
 
 def _ring_dense(c: Any) -> list[G.Pt]:
-    pts: list[G.Pt] = []
-    for s in c.segments:
-        pts.append((s.start.x, s.start.y))
-        if isinstance(s, CubicSeg):
-            ctrl = [(q.x, q.y) for q in (s.start, s.c1, s.c2, s.end)]
-            for i in range(1, 16):
-                t = i / 16
-                u = 1 - t
-                w = (u**3, 3 * u * u * t, 3 * u * t * t, t**3)
-                pts.append(
-                    (
-                        sum(a * q[0] for a, q in zip(w, ctrl, strict=True)),
-                        sum(a * q[1] for a, q in zip(w, ctrl, strict=True)),
-                    )
-                )
-    return pts
+    return c.ring()
 
 
 def _test_ops(at: G.Pt) -> _Ops:

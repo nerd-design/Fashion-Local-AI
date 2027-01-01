@@ -13,7 +13,7 @@ from ezdxf.disassemble import recursive_decompose
 from ezdxf.document import Drawing
 from ezdxf.filemanagement import new
 from ezdxf.path import make_path
-from fdx_schema import CubicSeg, PatternIR, Piece
+from fdx_schema import PatternIR, Piece
 from fdx_schema import rtvc as C
 from fdx_schema.design_id import to_layer_name
 from fdx_schema.rtvc import ReservedLayer as L
@@ -25,32 +25,12 @@ from .names import parse_name
 from .recover import IdCarrier, IngestResult, RawItem, SourceInfo, recover
 
 DRILL_RADIUS_MM = 1.5
-CUBIC_STEPS = 32
 _INSUNITS_MM = {1: 25.4, 2: 304.8, 4: 1.0, 5: 10.0, 6: 1000.0, 14: 100.0}
 
 
 def _ring(piece: Piece, which: str) -> list[G.Pt]:
     contour = piece.outline if which == "sew" else cut_or_outline(piece)
-    pts: list[G.Pt] = []
-    for s in contour.segments:
-        pts.append((s.start.x, s.start.y))
-        if isinstance(s, CubicSeg):
-            for k in range(1, CUBIC_STEPS):
-                t = k / CUBIC_STEPS
-                u = 1 - t
-                pts.append(
-                    (
-                        u**3 * s.start.x
-                        + 3 * u * u * t * s.c1.x
-                        + 3 * u * t * t * s.c2.x
-                        + t**3 * s.end.x,
-                        u**3 * s.start.y
-                        + 3 * u * u * t * s.c1.y
-                        + 3 * u * t * t * s.c2.y
-                        + t**3 * s.end.y,
-                    )
-                )
-    return pts
+    return contour.ring()
 
 
 def build_dxf(ir: PatternIR, version: str = C.DXF_VERSION) -> Drawing:

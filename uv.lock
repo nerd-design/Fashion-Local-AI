@@ -150,6 +150,7 @@ dependencies = [
     { name = "fdx-exporters" },
     { name = "fdx-roundtrip" },
     { name = "fdx-schema" },
+    { name = "numpy" },
     { name = "shapely" },
 ]
 
@@ -158,6 +159,7 @@ requires-dist = [
     { name = "fdx-exporters", editable = "packages/exporters" },
     { name = "fdx-roundtrip", editable = "packages/roundtrip" },
     { name = "fdx-schema", editable = "packages/schema" },
+    { name = "numpy", specifier = ">=1.26" },
     { name = "shapely", specifier = ">=2.0" },
 ]
 

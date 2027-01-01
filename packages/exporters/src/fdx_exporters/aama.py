@@ -21,7 +21,7 @@ from ezdxf.layouts.blocklayout import BlockLayout
 from ezdxf.math import Matrix44
 from fdx_roundtrip import geom as G
 from fdx_roundtrip.layout import frame, notch_segment
-from fdx_schema import Contour, CubicSeg, GarmentSpec, PatternIR, Piece
+from fdx_schema import Contour, GarmentSpec, PatternIR, Piece
 from fdx_schema import rtvc as C
 
 Profile = Literal["aama", "astm"]
@@ -31,7 +31,6 @@ L_CUT, L_NOTCH, L_GRAIN, L_INTERNAL, L_DRILL, L_SEW, L_TEXT = "1", "4", "7", "8"
 PIECE_LAYERS = {L_CUT, L_NOTCH, "6", L_GRAIN, L_INTERNAL, "11", L_DRILL, L_SEW, "15"}
 TEXT_HEIGHT_MM = 2.5
 LINE_PITCH_MM = 4.0
-CUBIC_STEPS = 16
 ON_BOUNDARY_MM = 0.01
 ENCODING = "cp1252"
 
@@ -40,22 +39,7 @@ ENCODING = "cp1252"
 
 
 def _ring(c: Contour) -> list[G.Pt]:
-    pts: list[G.Pt] = []
-    for s in c.segments:
-        pts.append((s.start.x, s.start.y))
-        if isinstance(s, CubicSeg):
-            ctrl = [(p.x, p.y) for p in (s.start, s.c1, s.c2, s.end)]
-            pts += [_bezier(ctrl, i / CUBIC_STEPS) for i in range(1, CUBIC_STEPS)]
-    return pts
-
-
-def _bezier(c: Sequence[G.Pt], t: float) -> G.Pt:
-    u = 1 - t
-    w = (u**3, 3 * u * u * t, 3 * u * t * t, t**3)
-    return (
-        sum(a * p[0] for a, p in zip(w, c, strict=True)),
-        sum(a * p[1] for a, p in zip(w, c, strict=True)),
-    )
+    return c.ring()
 
 
 def _ray_hit(p: G.Pt, d: G.Pt, ring: Sequence[G.Pt]) -> G.Pt | None:

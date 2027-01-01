@@ -1,6 +1,6 @@
 """Core data contracts: GarmentSpec, PatternIR, design_id and RTVC constants."""
 
-from . import rtvc
+from . import curves, rtvc
 from .design_id import DesignId, DesignIdError, find_design_ids, new_design_id, validate_design_id
 from .garmentspec import (
     ColorRole,
@@ -78,6 +78,7 @@ __all__ = [
     "UrlSource",
     "find_design_ids",
     "new_design_id",
+    "curves",
     "rtvc",
     "validate_design_id",
 ]

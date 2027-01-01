@@ -8,6 +8,7 @@ from typing import Annotated, Literal
 
 from pydantic import Field, model_validator
 
+from . import curves as C
 from ._base import NonNegativeMm, PositiveMm, StrictModel
 from .design_id import DesignId
 from .rtvc import CONTOUR_CLOSE_TOLERANCE_MM, ReservedLayer
@@ -37,6 +38,9 @@ class LineSeg(StrictModel):
     def length_estimate(self) -> float:
         return self.start.dist(self.end)
 
+    def pts(self) -> tuple[C.Pt, C.Pt]:
+        return ((self.start.x, self.start.y), (self.end.x, self.end.y))
+
 
 class CubicSeg(StrictModel):
     kind: Literal["cubic"] = "cubic"
@@ -48,6 +52,14 @@ class CubicSeg(StrictModel):
 
     def length_estimate(self) -> float:
         return self.start.dist(self.c1) + self.c1.dist(self.c2) + self.c2.dist(self.end)
+
+    def pts(self) -> C.Cubic:
+        return (
+            (self.start.x, self.start.y),
+            (self.c1.x, self.c1.y),
+            (self.c2.x, self.c2.y),
+            (self.end.x, self.end.y),
+        )
 
 
 Segment = Annotated[LineSeg | CubicSeg, Field(discriminator="kind")]
@@ -75,7 +87,51 @@ class Contour(StrictModel):
         return [s.start for s in self.segments]
 
     def edge_ids(self) -> list[str]:
-        return [s.edge_id for s in self.segments if s.edge_id is not None]
+        """Edge ids in order, one per run of segments."""
+        out: list[str] = []
+        for s in self.segments:
+            if s.edge_id is not None and (not out or out[-1] != s.edge_id):
+                out.append(s.edge_id)
+        return out
+
+    def edges(self) -> list[tuple[str, list[LineSeg | CubicSeg]]]:
+        """``(edge_id, segments)`` per edge, in order."""
+        out: list[tuple[str, list[LineSeg | CubicSeg]]] = []
+        for s in self.segments:
+            if out and out[-1][0] == s.edge_id:
+                out[-1][1].append(s)
+            else:
+                out.append((s.edge_id or "", [s]))
+        return out
+
+    def edge(self, edge_id: str) -> list[LineSeg | CubicSeg]:
+        for e, segs in self.edges():
+            if e == edge_id:
+                return segs
+        raise KeyError(edge_id)
+
+    def edge_pts(self, edge_id: str) -> list[C.Seg]:
+        return [s.pts() for s in self.edge(edge_id)]
+
+    def ring(self, tol: float = C.FLATTEN_TOLERANCE_MM) -> list[C.Pt]:
+        """Flattened closed ring (last point not repeated), chord error <= ``tol``."""
+        return C.flatten([s.pts() for s in self.segments], tol)[:-1]
+
+    def offset(self, distance: float) -> Contour:
+        """Outward offset (the cut line for a seam allowance), mitre corners, no edge ids."""
+        raw = C.offset_contour([s.pts() for s in self.segments], distance)
+        out: list[LineSeg | CubicSeg] = []
+        for i, q in enumerate(raw):
+            pts = [Point(x=x, y=y) for x, y in (raw[i - 1][-1], *q[1:])]
+            if len(pts) == 2:
+                out.append(LineSeg(start=pts[0], end=pts[1]))
+            else:
+                out.append(CubicSeg(start=pts[0], c1=pts[1], c2=pts[2], end=pts[3]))
+        return Contour(segments=out)
+
+    def corners(self) -> list[tuple[str, Point]]:
+        """``(edge_id, start point)`` for every edge: the contour's corners."""
+        return [(e, segs[0].start) for e, segs in self.edges()]
 
 
 class Polyline(StrictModel):
@@ -153,8 +209,12 @@ class Piece(StrictModel):
         if any(s.edge_id is None for s in self.outline.segments):
             raise ValueError(f"piece {self.name}: every outline segment needs an edge_id")
         ids = self.outline.edge_ids()
-        if len(ids) != len(set(ids)):
-            raise ValueError(f"piece {self.name}: duplicate edge_id")
+        segs = self.outline.segments
+        if len(ids) != len(set(ids)) or (len(ids) > 1 and segs[0].edge_id == segs[-1].edge_id):
+            raise ValueError(
+                f"piece {self.name}: duplicate edge_id (the segments of one edge must be "
+                "consecutive, and the outline must start at an edge start)"
+            )
         prefix = self.name.lower() + "."
         if bad := [e for e in ids if not e.startswith(prefix)]:
             raise ValueError(f"piece {self.name}: edge_ids must start with {prefix!r}: {bad}")
@@ -292,15 +352,22 @@ class PatternIR(StrictModel):
                     )
 
     def edge_rate(self, param: Parameter, ref: EdgeRef) -> float:
-        """Change of the edge's chord length per unit of ``param`` (first order)."""
-        segs = self.piece(ref.piece).outline.segments
-        i = next(k for k, sg in enumerate(segs) if sg.edge_id == ref.edge_id)
-        start_id, end_id = segs[i].edge_id, segs[(i + 1) % len(segs)].edge_id
+        """Change of the edge's arc length per unit of ``param`` (first order).
+
+        The edge follows its two corners by a similarity transform (see reshape), so its arc
+        length scales with its chord: ``dL = L / chord * d(chord)``.
+        """
+        edges = self.piece(ref.piece).outline.edges()
+        i = next(k for k, (e, _) in enumerate(edges) if e == ref.edge_id)
+        end_id = edges[(i + 1) % len(edges)][0]
+        segs = edges[i][1]
         d = {m.edge_id: (m.dx, m.dy) for m in param.moves if m.piece == ref.piece}
-        ds, de = d.get(start_id or "", (0.0, 0.0)), d.get(end_id or "", (0.0, 0.0))
-        ex, ey = segs[i].end.x - segs[i].start.x, segs[i].end.y - segs[i].start.y
+        ds, de = d.get(ref.edge_id, (0.0, 0.0)), d.get(end_id, (0.0, 0.0))
+        a, b = segs[0].start, segs[-1].end
+        ex, ey = b.x - a.x, b.y - a.y
         n = math.hypot(ex, ey)
-        return ((de[0] - ds[0]) * ex + (de[1] - ds[1]) * ey) / n
+        length = C.edge_length([s.pts() for s in segs])
+        return ((de[0] - ds[0]) * ex + (de[1] - ds[1]) * ey) / n * (length / n)
 
     def parameter(self, name: str) -> Parameter:
         for p in self.parameters:
