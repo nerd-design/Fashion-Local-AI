@@ -40,3 +40,26 @@ All three pass `ezdxf` audit with 0 errors. The writer is libdxfrw 0.6.3.
 1. Drill POINT on layer 13 is read as a drill hole by Gerber AccuMark and CLO 3D.
 2. Keyed TEXT lines are read as piece attributes (name, quantity).
 3. The R2000 ASTM profile imports in tools that ask for "ASTM".
+
+## Curves (task M3.0)
+
+Input: [`seamly2d_ref_curve.sm2d`](../../tests/fixtures/aama/seamly2d_ref_curve.sm2d) adds a piece CURVE with one
+simple spline (C2 → C3, handles 55 mm) and a notch at the spline end. Output:
+[`seamly2d_curve_aama_r12.dxf`](../../tests/fixtures/aama/seamly2d_curve_aama_r12.dxf) (`-f 20`).
+
+| Topic | Seamly2D reference | Decision for our writer |
+|---|---|---|
+| Curve on cut line (1) and sew line (14) | **Dense POLYLINE** only. 33 points over 175 mm of curve, step ≈ 5.4 mm, chord error ≈ 0.03 mm. No SPLINE, no bulge. | Adaptive flattening, chord error ≤ 0.05 mm. |
+| 2 turn / 3 curve points | **Not used**, also with curves. No layer 2 or 3. | **Omit.** Corners and curve points are not marked. |
+| R2013 (`-f 27`) | Same points as LWPOLYLINE. | Same for ASTM (R2000). |
+| Sew line on a curved piece | Open POLYLINE (last vertex does not meet the first). | Keep our closed sew line. |
+
+## Affinity curves (task M3.0)
+
+Source: the real Affinity export in [`tests/fixtures/affinity/`](../../tests/fixtures/affinity/).
+
+| Topic | Affinity | Decision |
+|---|---|---|
+| DXF curve entity (export) | **SPLINE, degree 3, no fit points, no weights.** Knots `0 0 0 0 1 1 1 2 2 2 … n n n n`: every interior knot is triple, so each span is one exact cubic Bézier. | Reader: split a SPLINE at triple knots into Bézier spans (exact). Other SPLINEs: convert with ezdxf to Béziers. |
+| DXF curve entity (import) | Not yet confirmed. Affinity writes this form, so it is the best guess for what it reads. | Draft DXF writes cubics as the same SPLINE form. `--dxf-curves lines` keeps the polyline fallback. Confirm in M3.6. |
+| SVG curves | Path `C` commands; circles as 4 cubics. | Reader keeps `C` segments. |

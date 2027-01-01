@@ -9,3 +9,5 @@ Seamly2D -b ref -d out -f 27 --exportOnlyDetails seamly2d_ref.sm2d   # 2013 AAMA
 ```
 
 Findings: [`packages/exporters/AAMA.md`](../../../packages/exporters/AAMA.md).
+
+Curve reference (task M3.0): `seamly2d_ref_curve.sm2d` → `seamly2d_curve_aama_r12.dxf` (`-f 20`).
