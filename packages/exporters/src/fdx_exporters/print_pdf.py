@@ -2,7 +2,8 @@
 
 Draw once, place many: the packed pattern is one Form XObject (print layers inside). Every page
 places it with a translation and a clip window, so each tile holds identical geometry.
-On a roll, pieces may turn 90 degrees when that shortens the roll.
+Pieces may turn 90 degrees when that saves paper: a shorter roll, one A0 sheet instead of
+several, or fewer printed tiles.
 Tiled output starts with an overview map. ``/PrintScaling /None`` asks viewers for actual size.
 """
 
@@ -11,7 +12,7 @@ from __future__ import annotations
 import io
 import math
 import re
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -28,6 +29,7 @@ OVERLAP_MM = 10.0
 GAP_MM = 20.0
 MAX_TILE_COLS = 12
 MAX_TURN_SEARCH = 10
+MAX_TILE_TURN_SEARCH = 6  # each combination also tries every column count
 PAPERS: dict[str, tuple[float, float]] = {
     "a4": (210.0, 297.0),
     "letter": (215.9, 279.4),
@@ -155,36 +157,39 @@ def _pack(ir: PatternIR, width: float, turned: frozenset[str] = frozenset()) -> 
     return placements, test_at, (total_w, total_h)
 
 
-def _pack_turning(ir: PatternIR, width: float) -> Packed:
-    """Shortest layout when pieces may turn 90 degrees (grainline across the paper). Tries every
-    combination for up to ``MAX_TURN_SEARCH`` pieces, else turns pieces one at a time while it
-    helps. Ties keep fewer pieces turned."""
+def _search[T](
+    names: list[str],
+    score: Callable[[frozenset[str]], tuple[tuple[float, ...], T] | None],
+    limit: int = MAX_TURN_SEARCH,
+) -> T | None:
+    """Best result over which pieces turn 90 degrees (grainline across the paper). Every
+    combination for up to ``limit`` pieces, else one piece at a time while it helps. Lower keys
+    win; put the number of turned pieces in the key to prefer fewer turns."""
+    if len(names) <= limit:
+        options = (
+            score(frozenset(n for i, n in enumerate(names) if mask >> i & 1))
+            for mask in range(1 << len(names))
+        )
+        found = [r for r in options if r is not None]
+        return min(found, key=lambda r: r[0])[1] if found else None
+    turned: frozenset[str] = frozenset()
+    best = score(turned)
+    for n in names:
+        r = score(turned | {n})
+        if r is not None and (best is None or r[0] < best[0]):
+            best, turned = r, turned | {n}
+    return best[1] if best else None
 
-    def attempt(turned: frozenset[str]) -> tuple[float, int, float, Packed] | None:
-        try:
-            packed = _pack(ir, width, turned)
-        except ValueError:
-            return None
-        return (round(packed[2][1], 6), len(turned), round(packed[2][0], 6), packed)
 
-    names = [p.name for p in ir.pieces]
-    results: list[tuple[float, int, float, Packed]] = []
-    if len(names) <= MAX_TURN_SEARCH:
-        for mask in range(1 << len(names)):
-            r = attempt(frozenset(n for i, n in enumerate(names) if mask >> i & 1))
-            if r is not None:
-                results.append(r)
-    else:
-        turned: frozenset[str] = frozenset()
-        best = attempt(turned)
-        for n in names:
-            r = attempt(turned | {n})
-            if r is not None and (best is None or r[:3] < best[:3]):
-                best, turned = r, turned | {n}
-        results = [best] if best else []
-    if not results:
-        raise ValueError(f"a piece is wider than the {width:.1f} mm printable width")
-    return min(results, key=lambda r: r[:3])[3]
+def _try_pack(ir: PatternIR, width: float, turned: frozenset[str]) -> Packed | None:
+    try:
+        return _pack(ir, width, turned)
+    except ValueError:
+        return None
+
+
+def _names(ir: PatternIR) -> list[str]:
+    return [p.name for p in ir.pieces]
 
 
 def _item_polys(ir: PatternIR, plan: PrintPlan) -> list[list[G.Pt]]:
@@ -241,37 +246,80 @@ def _paper(paper: str) -> tuple[float, float] | float:
     return PAPERS[paper]
 
 
+def _plan_roll(ir: PatternIR, paper: str, roll_mm: float) -> PrintPlan:
+    """Shortest roll."""
+    width = roll_mm - 2 * MARGIN_MM
+
+    def score(t: frozenset[str]) -> tuple[tuple[float, ...], Packed] | None:
+        pk = _try_pack(ir, width, t)
+        return None if pk is None else ((round(pk[2][1], 6), len(t), round(pk[2][0], 6)), pk)
+
+    packed = _search(_names(ir), score)
+    if packed is None:
+        raise ValueError(f"a piece is wider than the {width:.1f} mm printable roll width")
+    placements, test_at, (w, h) = packed
+    plan = PrintPlan(paper, (roll_mm, h + 2 * MARGIN_MM), (w, h), placements, test_at)
+    plan.tiles = [Tile(0, 0, (0.0, 0.0, width, h))]
+    return plan
+
+
+def _plan_sheet(ir: PatternIR, paper: str, sheet: tuple[float, float]) -> PrintPlan | None:
+    """One sheet, portrait or landscape, if the layout fits; fewest turned pieces wins."""
+
+    def score(t: frozenset[str]) -> tuple[tuple[float, ...], PrintPlan] | None:
+        best: tuple[tuple[float, ...], PrintPlan] | None = None
+        for i, page in enumerate((sheet, (sheet[1], sheet[0]))):
+            pk = _try_pack(ir, page[0] - 2 * MARGIN_MM, t)
+            if pk is None or pk[2][1] > page[1] - 2 * MARGIN_MM:
+                continue
+            placements, test_at, (w, h) = pk
+            plan = PrintPlan(paper, page, (w, h), placements, test_at)
+            plan.tiles = [
+                Tile(0, 0, (0.0, h - (page[1] - 2 * MARGIN_MM), page[0] - 2 * MARGIN_MM, h))
+            ]
+            key = (len(t), i, round(h, 6))
+            if best is None or key < best[0]:
+                best = (key, plan)
+        return best
+
+    return _search(_names(ir), score)
+
+
+def _plan_tiles(ir: PatternIR, paper: str, sheet: tuple[float, float]) -> PrintPlan:
+    """Fewest printed tiles over turned pieces and column counts."""
+    printable = (sheet[0] - 2 * MARGIN_MM, sheet[1] - 2 * MARGIN_MM)
+    step = printable[0] - OVERLAP_MM
+
+    def score(t: frozenset[str]) -> tuple[tuple[float, ...], PrintPlan] | None:
+        boxes = [
+            _rotated_box(p, _upright(p) + (math.pi / 2 if p.name in t else 0.0)) for p in ir.pieces
+        ]
+        widest = max([b[2] - b[0] for b in boxes] + [TEST_BLOCK[0]])
+        first = max(1, math.ceil((widest - OVERLAP_MM) / step))
+        best: tuple[tuple[float, ...], PrintPlan] | None = None
+        for cols in range(first, max(first, MAX_TILE_COLS) + 1):
+            pk = _try_pack(ir, cols * step + OVERLAP_MM, t)
+            if pk is None:
+                continue
+            cand = PrintPlan(paper, sheet, pk[2], pk[0], pk[1])
+            cand.tiles, cand.skipped, cand.rows, cand.cols = _tiles(ir, cand, printable)
+            key = (len(cand.tiles), len(t), cols)
+            if best is None or key < best[0]:
+                best = (key, cand)
+        return best
+
+    plan = _search(_names(ir), score, MAX_TILE_TURN_SEARCH)
+    assert plan is not None
+    return plan
+
+
 def plan_print(ir: PatternIR, paper: str) -> PrintPlan:
     size = _paper(paper)
     if not isinstance(size, tuple):
-        placements, test_at, (w, h) = _pack_turning(ir, size - 2 * MARGIN_MM)
-        page = (size, h + 2 * MARGIN_MM)
-        plan = PrintPlan(paper, page, (w, h), placements, test_at)
-        plan.tiles = [Tile(0, 0, (0.0, 0.0, size - 2 * MARGIN_MM, h))]
+        return _plan_roll(ir, paper, size)
+    if paper == "a0" and (plan := _plan_sheet(ir, paper, size)) is not None:
         return plan
-    pw_mm, ph_mm = size
-    if paper == "a0":
-        for page in ((pw_mm, ph_mm), (ph_mm, pw_mm)):
-            placements, test_at, (w, h) = _pack(ir, page[0] - 2 * MARGIN_MM)
-            if h <= page[1] - 2 * MARGIN_MM:
-                plan = PrintPlan(paper, page, (w, h), placements, test_at)
-                plan.tiles = [
-                    Tile(0, 0, (0.0, h - (page[1] - 2 * MARGIN_MM), page[0] - 2 * MARGIN_MM, h))
-                ]
-                return plan
-    printable = (pw_mm - 2 * MARGIN_MM, ph_mm - 2 * MARGIN_MM)
-    widest = max(b[2] - b[0] for b in (_rotated_box(p, _upright(p)) for p in ir.pieces))
-    step = printable[0] - OVERLAP_MM
-    best: PrintPlan | None = None
-    first = max(1, math.ceil((max(widest, TEST_BLOCK[0]) - OVERLAP_MM) / step))
-    for cols in range(first, max(first, MAX_TILE_COLS) + 1):
-        placements, test_at, wh = _pack(ir, cols * step + OVERLAP_MM)
-        cand = PrintPlan(paper, (pw_mm, ph_mm), wh, placements, test_at)
-        cand.tiles, cand.skipped, cand.rows, cand.cols = _tiles(ir, cand, printable)
-        if best is None or len(cand.tiles) < len(best.tiles):
-            best = cand
-    assert best is not None
-    return best
+    return _plan_tiles(ir, paper, size)
 
 
 # ---------------------------------------------------------------- drawing

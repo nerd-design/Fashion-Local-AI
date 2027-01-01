@@ -74,6 +74,39 @@ def test_roll_turns_pieces_to_save_paper(ir: PatternIR) -> None:
     assert plan.size_mm[0] <= 894 + 1e-9
 
 
+def _upright_tiles(ir: PatternIR, paper: str) -> int:
+    from fdx_exporters import print_pdf as P
+
+    sheet = P.PAPERS[paper]
+    printable = (sheet[0] - 2 * P.MARGIN_MM, sheet[1] - 2 * P.MARGIN_MM)
+    step = printable[0] - OVERLAP_MM
+    counts = []
+    for cols in range(1, P.MAX_TILE_COLS + 1):
+        packed = P._try_pack(ir, cols * step + OVERLAP_MM, frozenset())
+        if packed is not None:
+            plan = P.PrintPlan(paper, sheet, packed[2], packed[0], packed[1])
+            counts.append(len(P._tiles(ir, plan, printable)[0]))
+    return min(counts)
+
+
+@pytest.mark.parametrize("paper", ["a4", "letter"])
+def test_tiles_never_worse_with_turning(ir: PatternIR, paper: str) -> None:
+    assert len(plan_print(ir, paper).tiles) <= _upright_tiles(ir, paper)
+
+
+def test_letter_turns_pieces_to_save_tiles(ir: PatternIR) -> None:
+    assert len(plan_print(ir, "letter").tiles) < _upright_tiles(ir, "letter")
+
+
+def test_sheet_fits_only_with_turning(ir: PatternIR) -> None:
+    from fdx_exporters.print_pdf import _pack, _plan_sheet
+
+    sheet = (940.0, 1130.0)
+    assert all(_pack(ir, page[0] - 20)[2][1] > page[1] - 20 for page in (sheet, sheet[::-1]))
+    plan = _plan_sheet(ir, "custom", sheet)
+    assert plan is not None and plan.size_mm[1] <= plan.page_mm[1] - 20
+
+
 def test_tile_geometry(ir: PatternIR, spec: GarmentSpec) -> None:
     plan = plan_print(ir, "a4")
     reader = PdfReader(io.BytesIO(write_print_pdf(ir, "a4", spec)))
