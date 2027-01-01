@@ -36,12 +36,13 @@ def reshape(design_id: str, values: dict[str, float], out: Path | None) -> int:
         for p in draft.ir.parameters:
             print(f"{p.name:<20} {p.value:>9.2f} {p.unit}  [{p.min}, {p.max}]  {p.description}")
         return 0
+    current = {p.name: p.value for p in draft.ir.parameters}
     try:
-        ir = apply_parameters(draft.ir, values)
+        ir = apply_parameters(draft.base, current | values)
     except ReshapeError as e:
         print(f"error: {e}", file=sys.stderr)
         return 1
-    store.save(ir, draft.spec)
+    store.save_reshaped(ir)
     out = out or REPO_ROOT / "artifacts" / "reshape" / datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ")
     out.mkdir(parents=True, exist_ok=True)
     for ext, data in (("svg", write_svg(ir)), ("dxf", write_dxf(ir))):

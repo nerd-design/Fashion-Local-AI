@@ -159,3 +159,27 @@ def chain_polylines(lines: list[list[Pt]], tol: float) -> tuple[list[list[Pt]], 
         else:
             opened.append(cur)
     return closed, opened
+
+
+def offset_ring(ring: Sequence[Pt], distance: float) -> list[Pt]:
+    """Outward mitre offset of a closed polygon; vertex ``i`` of the result belongs to ring
+    vertex ``i``."""
+    n = len(ring)
+    sign = 1.0 if signed_area(ring) > 0 else -1.0
+    lines = []
+    for i in range(n):
+        a, b = ring[i], ring[(i + 1) % n]
+        ex, ey = b[0] - a[0], b[1] - a[1]
+        length = math.hypot(ex, ey)
+        nx, ny = sign * ey / length, -sign * ex / length
+        lines.append(((a[0] + nx * distance, a[1] + ny * distance), (ex, ey), (nx, ny)))
+    out = []
+    for i in range(n):
+        (p, d, nrm), (q, e, _) = lines[i - 1], lines[i]
+        den = d[0] * e[1] - d[1] * e[0]
+        if abs(den) < 1e-12 * math.hypot(*d) * math.hypot(*e):
+            out.append((ring[i][0] + nrm[0] * distance, ring[i][1] + nrm[1] * distance))
+            continue
+        t = ((q[0] - p[0]) * e[1] - (q[1] - p[1]) * e[0]) / den
+        out.append((p[0] + t * d[0], p[1] + t * d[1]))
+    return out

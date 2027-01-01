@@ -38,14 +38,14 @@ def test_artifacts_written(poc: tuple[Path, dict[str, Any]]) -> None:
         assert (s0 / f"{report['design_id']}.{ext}").stat().st_size > 0
 
 
-def test_two_pieces_and_seams_from_draft_store(poc: tuple[Path, dict[str, Any]]) -> None:
+def test_pieces_and_seams_from_draft_store(poc: tuple[Path, dict[str, Any]]) -> None:
     out, report = poc
     draft = LocalDraftStore(out / ".fdx").load(report["design_id"])
-    assert [p.name for p in draft.ir.pieces] == ["FRONT", "BACK"]
+    assert [p.name for p in draft.ir.pieces] == ["FRONT", "BACK", "SLEEVE"]
     assert draft.spec is not None and draft.spec.design_id == report["design_id"]
     for cid in ("S0", "D0"):
         case = next(c for c in report["cases"] if c["id"] == cid)
-        assert set(case["metrics"]) == {"FRONT", "BACK"}
+        assert set(case["metrics"]) == {"FRONT", "BACK", "SLEEVE"}
         rec = PatternIR.model_validate_json(
             (out / "cases" / cid / "recovered.patternir.json").read_text()
         )

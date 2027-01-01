@@ -33,8 +33,10 @@ def _walk_points(node: Any, fn: Callable[[dict[str, Any]], None]) -> None:
 
 
 def _lengthen_back(ir: PatternIR) -> PatternIR:
-    """V1: move the BACK top edge (sew, cut, shoulder notch) up, lengthening the side seam."""
-    top = max(s.start.y for s in ir.piece("BACK").outline.segments)
+    """V1: move everything from the BACK underarm up (armhole, shoulder, their notches) 5 mm
+    higher, lengthening the side seam only."""
+    side = next(s for s in ir.piece("BACK").outline.segments if s.edge_id == "back.side")
+    top = max(side.start.y, side.end.y)
 
     def move(pt: dict[str, Any]) -> None:
         if pt["y"] >= top - 1e-6:

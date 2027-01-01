@@ -1,7 +1,7 @@
 """Milestone 2 E2E: production DXF-AAMA / ASTM and PatternIR parameters.
 
 1. Our reader understands real AAMA files (Seamly2D references in tests/fixtures/aama).
-2. The two-piece draft writes AAMA (R12) and ASTM (R2000) files that pass the structure checker,
+2. The bodice draft writes AAMA (R12) and ASTM (R2000) files that pass the structure checker,
    read back within 0.1 mm and are byte-identical across runs.
 3. Parameters keep their bounds and seam-pair constraints.
 Artifacts: ``artifacts/production/<timestamp>/``.
@@ -86,7 +86,7 @@ def test_parameters_bounds_and_seam_pairs(ir: PatternIR) -> None:
         PatternIR.model_validate(data)
     data = ir.model_dump(mode="json")
     data["parameters"][2]["moves"].append(
-        {"piece": "FRONT", "edge_id": "front.top", "dx": 0.0, "dy": 1.0}
+        {"piece": "FRONT", "edge_id": "front.armhole", "dx": 0.0, "dy": 1.0}
     )
     with pytest.raises(ValidationError, match="breaks seam front.side<->back.side"):
         PatternIR.model_validate(data)
