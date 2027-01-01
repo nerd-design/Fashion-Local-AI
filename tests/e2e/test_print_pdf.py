@@ -1,0 +1,78 @@
+"""Milestone 2 E2E: true-scale print PDFs (A0, 914 mm roll, tiled A4 and US Letter).
+
+Artifacts: ``artifacts/print/<timestamp>/`` (one PDF per paper and report.json).
+"""
+
+from __future__ import annotations
+
+import io
+import json
+from datetime import UTC, datetime
+from pathlib import Path
+
+import pytest
+from fdx_exporters import DEFAULT_PAPERS, check_print_pdf, plan_print, write_print_pdf
+from fdx_exporters.print_pdf import OVERLAP_MM, PT, _hits, _item_polys
+from fdx_roundtrip import bodice_from_spec
+from fdx_schema import GarmentSpec, PatternIR
+from pypdf import PdfReader
+
+ROOT = Path(__file__).resolve().parents[2]
+OUT = ROOT / "artifacts" / "print" / datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ")
+
+
+@pytest.fixture(scope="module")
+def spec() -> GarmentSpec:
+    return GarmentSpec.model_validate_json(
+        (ROOT / "tests/fixtures/bodice_basic.garmentspec.json").read_text()
+    )
+
+
+@pytest.fixture(scope="module")
+def ir(spec: GarmentSpec) -> PatternIR:
+    return bodice_from_spec(spec)
+
+
+@pytest.mark.parametrize("paper", DEFAULT_PAPERS)
+def test_print_pdf(ir: PatternIR, spec: GarmentSpec, paper: str) -> None:
+    data = write_print_pdf(ir, paper, spec)
+    OUT.mkdir(parents=True, exist_ok=True)
+    (OUT / f"{ir.design_id}__bodice.print-{paper.replace(':', '')}.pdf").write_bytes(data)
+    report = check_print_pdf(data, ir, paper)
+    (OUT / f"report-{paper.replace(':', '')}.json").write_text(json.dumps(report, indent=2))
+    assert report["ok"], report["issues"]
+    assert write_print_pdf(ir, paper, spec) == data
+
+
+def test_paper_modes(ir: PatternIR) -> None:
+    roll = plan_print(ir, "roll:914")
+    assert not roll.tiled and roll.page_mm[0] == 914.0
+    a0 = plan_print(ir, "a0")
+    assert a0.tiled and {a0.page_mm} <= {(841.0, 1189.0)}
+    a4 = plan_print(ir, "a4")
+    assert a4.tiled and len(a4.tiles) + len(a4.skipped) == a4.rows * a4.cols
+    polys = _item_polys(ir, a4)
+    assert not any(_hits(p, t.window) for t in a4.skipped for p in polys)
+    letter = plan_print(ir, "letter")
+    assert letter.page_mm == (215.9, 279.4)
+
+
+def test_tile_geometry(ir: PatternIR, spec: GarmentSpec) -> None:
+    plan = plan_print(ir, "a4")
+    reader = PdfReader(io.BytesIO(write_print_pdf(ir, "a4", spec)))
+    assert len(reader.pages) == 1 + len(plan.tiles)
+    first = reader.pages[1]
+    assert float(first.mediabox.width) / PT == pytest.approx(210.0)
+    row = sorted((t for t in plan.tiles if t.row == 0), key=lambda t: t.col)
+    for a, b in zip(row, row[1:], strict=False):
+        if b.col == a.col + 1:
+            assert a.window[2] - b.window[0] == pytest.approx(OVERLAP_MM)
+
+
+def test_single_sheet_when_it_fits(ir: PatternIR, spec: GarmentSpec) -> None:
+    one = ir.model_copy(update={"pieces": [ir.piece("SLEEVE")], "seams": [], "parameters": []})
+    plan = plan_print(one, "a0")
+    assert not plan.tiled
+    data = write_print_pdf(one, "a0", spec)
+    assert check_print_pdf(data, one, "a0")["ok"]
+    assert len(PdfReader(io.BytesIO(data)).pages) == 1

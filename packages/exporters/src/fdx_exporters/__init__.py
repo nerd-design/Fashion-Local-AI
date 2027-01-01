@@ -12,6 +12,7 @@ from fdx_schema import GarmentSpec, PatternIR
 from .aama import check_production_dxf, read_production_dxf, write_production_dxf
 from .dxf import check_dxf, export_dxf
 from .pdf import check_pdf, write_pdf
+from .print_pdf import DEFAULT_PAPERS, check_print_pdf, plan_print, write_print_pdf
 
 
 def export_ai(ir: PatternIR) -> bytes:
@@ -20,6 +21,10 @@ def export_ai(ir: PatternIR) -> bytes:
 
 
 NAMES = {"aama": "aama.dxf", "astm": "astm.dxf"}
+
+
+def _print_key(paper: str) -> str:
+    return "print_" + paper.replace(":", "")
 
 
 def export_all(
@@ -34,7 +39,10 @@ def export_all(
         "aama": write_production_dxf(ir, "aama", spec),
         "astm": write_production_dxf(ir, "astm", spec),
     }
+    for paper in DEFAULT_PAPERS:
+        files[_print_key(paper)] = write_print_pdf(ir, paper, spec)
     names = {k: f"{stem}.{NAMES.get(k, k)}" for k in files}
+    names |= {_print_key(p): f"{stem}.print-{p.replace(':', '')}.pdf" for p in DEFAULT_PAPERS}
     for k, data in files.items():
         (out_dir / names[k]).write_bytes(data)
     checks = {
@@ -44,17 +52,23 @@ def export_all(
         "aama": check_production_dxf(files["aama"], ir, "aama"),
         "astm": check_production_dxf(files["astm"], ir, "astm"),
     }
+    for paper in DEFAULT_PAPERS:
+        checks[_print_key(paper)] = check_print_pdf(files[_print_key(paper)], ir, paper)
     return {"files": names, "checks": checks, "bytes": files}
 
 
 __all__ = [
+    "DEFAULT_PAPERS",
     "check_dxf",
     "check_pdf",
+    "check_print_pdf",
     "check_production_dxf",
     "export_ai",
     "export_all",
     "export_dxf",
+    "plan_print",
     "read_production_dxf",
     "write_pdf",
+    "write_print_pdf",
     "write_production_dxf",
 ]
