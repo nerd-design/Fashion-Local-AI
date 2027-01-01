@@ -349,6 +349,64 @@
       "title": "NotchKind",
       "type": "string"
     },
+    "ParamUnit": {
+      "enum": [
+        "mm",
+        "deg",
+        "pct"
+      ],
+      "title": "ParamUnit",
+      "type": "string"
+    },
+    "Parameter": {
+      "additionalProperties": false,
+      "description": "A named, adjustable dimension with safe bounds, e.g. ``hem_delta_mm``.\n\n``moves`` says how the sewing-line corners follow the value (linear, per unit). Everything\nelse on the piece follows the corners (see ``fdx_pattern_finalizer.reshape``). Seam-pair\nconstraint: both edges of every seam must change length at the same rate.",
+      "properties": {
+        "description": {
+          "default": "",
+          "title": "Description",
+          "type": "string"
+        },
+        "max": {
+          "title": "Max",
+          "type": "number"
+        },
+        "min": {
+          "title": "Min",
+          "type": "number"
+        },
+        "moves": {
+          "items": {
+            "$ref": "#/$defs/VertexMove"
+          },
+          "minItems": 1,
+          "title": "Moves",
+          "type": "array"
+        },
+        "name": {
+          "pattern": "^[a-z][a-z0-9_]*$",
+          "title": "Name",
+          "type": "string"
+        },
+        "unit": {
+          "$ref": "#/$defs/ParamUnit",
+          "default": "mm"
+        },
+        "value": {
+          "title": "Value",
+          "type": "number"
+        }
+      },
+      "required": [
+        "name",
+        "value",
+        "min",
+        "max",
+        "moves"
+      ],
+      "title": "Parameter",
+      "type": "object"
+    },
     "Piece": {
       "additionalProperties": false,
       "properties": {
@@ -516,6 +574,7 @@
     },
     "Seam": {
       "additionalProperties": false,
+      "description": "Two edges sewn together. Length rule: ``len(b) - len(a) == ease_mm`` within\n``tolerance_mm`` (ease > 0 when ``b`` is eased in, e.g. a sleeve cap).",
       "properties": {
         "a": {
           "$ref": "#/$defs/EdgeRef"
@@ -523,9 +582,20 @@
         "b": {
           "$ref": "#/$defs/EdgeRef"
         },
+        "ease_mm": {
+          "default": 0.0,
+          "title": "Ease Mm",
+          "type": "number"
+        },
         "kind": {
           "$ref": "#/$defs/SeamKind",
           "default": "plain"
+        },
+        "tolerance_mm": {
+          "default": 1.0,
+          "exclusiveMinimum": 0,
+          "title": "Tolerance Mm",
+          "type": "number"
         }
       },
       "required": [
@@ -545,6 +615,38 @@
       ],
       "title": "SeamKind",
       "type": "string"
+    },
+    "VertexMove": {
+      "additionalProperties": false,
+      "description": "Moves the sewing-line vertex where ``edge_id`` starts by ``(dx, dy)`` mm per unit of the\nparameter.",
+      "properties": {
+        "dx": {
+          "default": 0.0,
+          "title": "Dx",
+          "type": "number"
+        },
+        "dy": {
+          "default": 0.0,
+          "title": "Dy",
+          "type": "number"
+        },
+        "edge_id": {
+          "pattern": "^[a-z][a-z0-9_]*(\\.[a-z0-9_]+)+$",
+          "title": "Edge Id",
+          "type": "string"
+        },
+        "piece": {
+          "pattern": "^[A-Z][A-Z0-9]*$",
+          "title": "Piece",
+          "type": "string"
+        }
+      },
+      "required": [
+        "piece",
+        "edge_id"
+      ],
+      "title": "VertexMove",
+      "type": "object"
     }
   },
   "additionalProperties": false,
@@ -552,6 +654,13 @@
     "design_id": {
       "title": "Design Id",
       "type": "string"
+    },
+    "parameters": {
+      "items": {
+        "$ref": "#/$defs/Parameter"
+      },
+      "title": "Parameters",
+      "type": "array"
     },
     "pieces": {
       "items": {

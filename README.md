@@ -28,8 +28,10 @@ Requires [uv](https://docs.astral.sh/uv/). uv installs Python 3.12 if needed.
 
 ```sh
 uv sync
-uv run pytest          # E2E suites (writes artifacts/poc/<timestamp>/)
-uv run fdx poc         # round-trip proof of concept with a per-case report
+uv run pytest          # E2E suites (writes artifacts/<suite>/<timestamp>/)
+uv run fdx poc         # round-trip proof of concept; saves the draft to .fdx/drafts (or $FDX_HOME)
+uv run fdx reshape <design_id> [name=value ...]   # list or change pattern parameters
+uv run fdx finalize <edited.svg|dxf> [--out DIR] [--profile aama,astm] [--paper a4,letter,a0,roll:914]
 uv run ruff check
 uv run pyright
 uv run fdx-schema-export   # regenerate packages/schema/jsonschema

@@ -1,4 +1,4 @@
-"""Milestone 1 proof of concept: generate, damage, re-ingest, compare, validate, export."""
+"""Round-trip proof of concept: generate, store, damage, re-ingest, compare, validate, export."""
 
 from __future__ import annotations
 
@@ -11,16 +11,18 @@ from typing import Any
 from fdx_exporters import export_all
 from fdx_roundtrip import IngestError, bodice_from_spec, compare_ir, read_dxf, read_svg
 from fdx_roundtrip.dxf_io import write_dxf
+from fdx_roundtrip.edits import EDITS
 from fdx_roundtrip.simulate import apply_scenarios
+from fdx_roundtrip.store import DraftStore, LocalDraftStore
 from fdx_roundtrip.svg_io import write_svg
 from fdx_schema import GarmentSpec, PatternIR
 from fdx_schema import rtvc as C
 
-from .validate import validate
+from .validate import errors, validate
 
 REPO_ROOT = Path(__file__).resolve().parents[4]
 FIXTURE = REPO_ROOT / "tests/fixtures/bodice_basic.garmentspec.json"
-SLUG = "front-bodice"
+SLUG = "bodice"
 REEXPORT_TOLERANCE_MM = 1e-3
 
 
@@ -32,6 +34,8 @@ class Case:
     expect_source: str | None = None
     expect_id_source: str | None = None
     check_source: bool = False
+    edit: str | None = None
+    expect_issue: tuple[str, str] | None = None
 
     @property
     def format(self) -> str:
@@ -92,6 +96,10 @@ MATRIX: tuple[Case, ...] = (
     _c("D10", source="mm"),
     _c("D11", source="mm"),
     _c("D3", "D4", "D11", source="mm"),
+    # Design edits that break a seam: Stage 2 must stop with an error naming the seam.
+    Case("V1+S0", ("S0",), edit="V1", expect_issue=("seam_length", "front.side<->back.side")),
+    Case("V2+S4", ("S4",), edit="V2", expect_issue=("notch_count", "front.side<->back.side")),
+    Case("V3+D0", ("D0",), edit="V3", expect_issue=("notch_match", "front.side<->back.side")),
 )
 
 
@@ -109,11 +117,24 @@ def file_name(ir: PatternIR, ext: str) -> str:
     return f"{ir.design_id}__{SLUG}.{ext}"
 
 
-def run_case(case: Case, ir: PatternIR, originals: dict[str, bytes], out: Path) -> dict[str, Any]:
+def _source(case: Case, ir: PatternIR, originals: dict[str, bytes]) -> bytes:
+    if case.edit is None:
+        return originals[case.format]
+    edited = EDITS[case.edit](ir)
+    return write_dxf(edited) if case.format == "dxf" else write_svg(edited)
+
+
+def run_case(
+    case: Case,
+    ir: PatternIR,
+    originals: dict[str, bytes],
+    out: Path,
+    spec: GarmentSpec | None = None,
+) -> dict[str, Any]:
     case_dir = out / "cases" / case.id
     case_dir.mkdir(parents=True, exist_ok=True)
     name = file_name(ir, case.format)
-    damaged = apply_scenarios(originals[case.format], case.scenarios)
+    damaged = apply_scenarios(_source(case, ir, originals), case.scenarios)
     (case_dir / name).write_bytes(damaged)
     reader = read_dxf if case.format == "dxf" else read_svg
     result: dict[str, Any] = {
@@ -138,6 +159,15 @@ def run_case(case: Case, ir: PatternIR, originals: dict[str, bytes], out: Path) 
     rec = ingested.ir
     (case_dir / "recovered.patternir.json").write_text(rec.model_dump_json(indent=2))
     report = ingested.report.to_dict()
+    issues = validate(rec, report["warnings"])
+    result["validation_issues"] = [i.to_dict() for i in issues]
+    if case.expect_issue:
+        code, seam = case.expect_issue
+        hit = [i for i in errors(issues) if i.code == code and i.seam == seam]
+        result["passed"] = bool(hit)
+        if not hit:
+            result["failures"] = [f"expected a {code} error on seam {seam}"]
+        return result
     cmp = compare_ir(ir, rec)
     if cmp["max_dev_mm"] > C.TOLERANCE_MM:
         failures.append(f"max deviation {cmp['max_dev_mm']:.4f} mm > {C.TOLERANCE_MM} mm")
@@ -151,10 +181,9 @@ def run_case(case: Case, ir: PatternIR, originals: dict[str, bytes], out: Path) 
     got_source = report["calibration"]["inferred_source"]
     if case.check_source and got_source != case.expect_source:
         failures.append(f"inferred source {got_source!r}, expected {case.expect_source!r}")
-    issues = validate(rec)
-    failures += [f"validation: {i}" for i in issues]
+    failures += [f"validation: {i}" for i in errors(issues)]
 
-    exported = export_all(rec, case_dir / "export", ir.design_id)
+    exported = export_all(rec, case_dir / "export", ir.design_id, spec)
     checks = exported["checks"]
     for fmt, chk in checks.items():
         if not chk["ok"]:
@@ -170,18 +199,23 @@ def run_case(case: Case, ir: PatternIR, originals: dict[str, bytes], out: Path) 
         "max_dev_mm": cmp["max_dev_mm"],
         "metrics": cmp["pieces"],
         "ingest": report,
-        "validation_issues": issues,
         "exports": {"files": exported["files"], "checks": checks, "svg_reingest_dev_mm": re_dev},
     }
     return result
 
 
 def run_poc(
-    out: Path, fixture: Path = FIXTURE, matrix: tuple[Case, ...] = MATRIX
+    out: Path,
+    fixture: Path = FIXTURE,
+    matrix: tuple[Case, ...] = MATRIX,
+    store: DraftStore | None = None,
 ) -> dict[str, Any]:
+    """Stage 1 saves the draft to ``store``; every case re-ingests against the stored reference."""
     out.mkdir(parents=True, exist_ok=True)
+    store = store if store is not None else LocalDraftStore(out / ".fdx")
     spec = GarmentSpec.model_validate_json(fixture.read_text())
-    ir = bodice_from_spec(spec)
+    store.save(bodice_from_spec(spec), spec)
+    ir = store.load(spec.design_id).ir
     originals = {"svg": write_svg(ir), "dxf": write_dxf(ir)}
     orig_dir = out / "original"
     orig_dir.mkdir(exist_ok=True)
@@ -189,7 +223,7 @@ def run_poc(
     for ext, data in originals.items():
         (orig_dir / file_name(ir, ext)).write_bytes(data)
 
-    cases = [_clean(run_case(c, ir, originals, out)) for c in matrix]
+    cases = [_clean(run_case(c, ir, originals, out, spec)) for c in matrix]
     passed = sum(1 for c in cases if c["passed"])
     worst = max((c.get("max_dev_mm", 0.0) for c in cases), default=0.0)
     report = {

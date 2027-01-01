@@ -3,14 +3,20 @@
 from .compare import compare_ir
 from .dxf_io import read_dxf, write_dxf
 from .recover import IngestError, IngestReport, IngestResult
-from .sample import bodice_from_spec
+from .sample import bodice_from_spec, front_from_spec
+from .store import Draft, DraftNotFound, DraftStore, LocalDraftStore
 from .svg_io import read_svg, write_svg
 
 __all__ = [
+    "Draft",
+    "DraftNotFound",
+    "DraftStore",
     "IngestError",
     "IngestReport",
     "IngestResult",
+    "LocalDraftStore",
     "bodice_from_spec",
+    "front_from_spec",
     "compare_ir",
     "read_dxf",
     "read_svg",

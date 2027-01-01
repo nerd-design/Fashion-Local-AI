@@ -28,6 +28,8 @@ from .patternir import (
     LineSeg,
     Notch,
     NotchKind,
+    Parameter,
+    ParamUnit,
     PatternIR,
     Piece,
     Point,
@@ -35,6 +37,7 @@ from .patternir import (
     Provenance,
     Seam,
     SeamKind,
+    VertexMove,
 )
 
 __all__ = [
@@ -60,6 +63,8 @@ __all__ = [
     "MaterialSpec",
     "MeasurementName",
     "Notch",
+    "ParamUnit",
+    "Parameter",
     "NotchKind",
     "PatternIR",
     "Piece",
@@ -68,6 +73,7 @@ __all__ = [
     "Provenance",
     "Seam",
     "SeamKind",
+    "VertexMove",
     "Size",
     "UrlSource",
     "find_design_ids",
