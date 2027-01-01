@@ -57,6 +57,23 @@ def test_paper_modes(ir: PatternIR) -> None:
     assert letter.page_mm == (215.9, 279.4)
 
 
+def test_roll_turns_pieces_to_save_paper(ir: PatternIR) -> None:
+    import math
+
+    from fdx_exporters.print_pdf import _pack, _upright
+
+    plan = plan_print(ir, "roll:914")
+    upright_len = _pack(ir, 914 - 20)[2][1]
+    assert plan.size_mm[1] < upright_len - 100, (plan.size_mm, upright_len)
+    turned = [
+        pl.name
+        for pl in plan.placements
+        if abs(abs(pl.angle - _upright(ir.piece(pl.name))) - math.pi / 2) < 1e-9
+    ]
+    assert turned, "at least one piece lies sideways"
+    assert plan.size_mm[0] <= 894 + 1e-9
+
+
 def test_tile_geometry(ir: PatternIR, spec: GarmentSpec) -> None:
     plan = plan_print(ir, "a4")
     reader = PdfReader(io.BytesIO(write_print_pdf(ir, "a4", spec)))

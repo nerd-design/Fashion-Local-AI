@@ -2,6 +2,7 @@
 
 Draw once, place many: the packed pattern is one Form XObject (print layers inside). Every page
 places it with a translation and a clip window, so each tile holds identical geometry.
+On a roll, pieces may turn 90 degrees when that shortens the roll.
 Tiled output starts with an overview map. ``/PrintScaling /None`` asks viewers for actual size.
 """
 
@@ -26,6 +27,7 @@ MARGIN_MM = 10.0
 OVERLAP_MM = 10.0
 GAP_MM = 20.0
 MAX_TILE_COLS = 12
+MAX_TURN_SEARCH = 10
 PAPERS: dict[str, tuple[float, float]] = {
     "a4": (210.0, 297.0),
     "letter": (215.9, 279.4),
@@ -114,12 +116,18 @@ def _rotated_box(p: Piece, angle: float) -> Box:
     return G.bbox([(c * x - s * y, s * x + c * y) for x, y in _ring(p)])
 
 
-def _pack(ir: PatternIR, width: float) -> tuple[list[Placement], G.Pt, tuple[float, float]]:
-    """First-fit-decreasing shelves, grainlines vertical, test squares packed like a piece."""
+Packed = tuple[list[Placement], G.Pt, tuple[float, float]]
+
+
+def _pack(ir: PatternIR, width: float, turned: frozenset[str] = frozenset()) -> Packed:
+    """First-fit-decreasing shelves, grainlines vertical (horizontal for ``turned`` pieces),
+    test squares packed like a piece."""
     items: list[tuple[str, float, float, float, Box]] = []
     for p in ir.pieces:
-        a = _upright(p)
+        a = _upright(p) + (math.pi / 2 if p.name in turned else 0.0)
         b = _rotated_box(p, a)
+        if b[2] - b[0] > width + 1e-9:
+            raise ValueError(f"{p.name} is {b[2] - b[0]:.1f} mm wide; paper is {width:.1f} mm")
         items.append((p.name, b[2] - b[0], b[3] - b[1], a, b))
     items.append(("", *TEST_BLOCK, 0.0, (0.0, 0.0, *TEST_BLOCK)))
     items.sort(key=lambda it: (-it[2], it[0]))
@@ -145,6 +153,38 @@ def _pack(ir: PatternIR, width: float) -> tuple[list[Placement], G.Pt, tuple[flo
         top -= GAP_MM
     placements.sort(key=lambda pl: [p.name for p in ir.pieces].index(pl.name))
     return placements, test_at, (total_w, total_h)
+
+
+def _pack_turning(ir: PatternIR, width: float) -> Packed:
+    """Shortest layout when pieces may turn 90 degrees (grainline across the paper). Tries every
+    combination for up to ``MAX_TURN_SEARCH`` pieces, else turns pieces one at a time while it
+    helps. Ties keep fewer pieces turned."""
+
+    def attempt(turned: frozenset[str]) -> tuple[float, int, float, Packed] | None:
+        try:
+            packed = _pack(ir, width, turned)
+        except ValueError:
+            return None
+        return (round(packed[2][1], 6), len(turned), round(packed[2][0], 6), packed)
+
+    names = [p.name for p in ir.pieces]
+    results: list[tuple[float, int, float, Packed]] = []
+    if len(names) <= MAX_TURN_SEARCH:
+        for mask in range(1 << len(names)):
+            r = attempt(frozenset(n for i, n in enumerate(names) if mask >> i & 1))
+            if r is not None:
+                results.append(r)
+    else:
+        turned: frozenset[str] = frozenset()
+        best = attempt(turned)
+        for n in names:
+            r = attempt(turned | {n})
+            if r is not None and (best is None or r[:3] < best[:3]):
+                best, turned = r, turned | {n}
+        results = [best] if best else []
+    if not results:
+        raise ValueError(f"a piece is wider than the {width:.1f} mm printable width")
+    return min(results, key=lambda r: r[:3])[3]
 
 
 def _item_polys(ir: PatternIR, plan: PrintPlan) -> list[list[G.Pt]]:
@@ -204,7 +244,7 @@ def _paper(paper: str) -> tuple[float, float] | float:
 def plan_print(ir: PatternIR, paper: str) -> PrintPlan:
     size = _paper(paper)
     if not isinstance(size, tuple):
-        placements, test_at, (w, h) = _pack(ir, size - 2 * MARGIN_MM)
+        placements, test_at, (w, h) = _pack_turning(ir, size - 2 * MARGIN_MM)
         page = (size, h + 2 * MARGIN_MM)
         plan = PrintPlan(paper, page, (w, h), placements, test_at)
         plan.tiles = [Tile(0, 0, (0.0, 0.0, size - 2 * MARGIN_MM, h))]
