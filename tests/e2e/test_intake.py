@@ -170,7 +170,7 @@ def test_claude_request_shape(brief_dir: Path, parameters: list[Parameter]) -> N
     assert p["fallbacks"] == "default" and p["betas"] == ["server-side-fallback-2026-07-01"]
     assert p["thinking"] == {"type": "adaptive"} and p["output_config"]["effort"] == "medium"
     assert p["output_config"]["format"]["type"] == "json_schema"
-    assert resp.result.choices[3].value == 320.0
+    assert resp.result == IntakeResult.model_validate(recorded()["result"])
     assert resp.attempts == 1 and resp.request_id == "req_test"
     assert resp.cost_usd == pytest.approx((1000 * 2 + 200 * 10) / 1e6)
 
@@ -230,7 +230,11 @@ def test_record_and_replay(brief_dir: Path, parameters: list[Parameter], tmp_pat
     live = RecordingIntake(ClaudeIntake(client=FakeClient(_msg(GOOD))), path).run(req)
     assert ReplayIntake(path, strict=True).run(req) == live
 
-    fixture = ReplayIntake(FIX / "replay_basic.json").run(req)
-    assert fixture.result.unsupported
+    # The fixture is a live recording for this exact brief and image (same digest).
+    fixture = ReplayIntake(FIX / "replay_basic.json", strict=True).run(req)
+    assert fixture.served_model == "claude-sonnet-5-5" and fixture.cost_usd
+    brief = json.loads((brief_dir / "brief.json").read_text())
+    brief["text"] += " Longer sleeves."
+    (brief_dir / "brief.json").write_text(json.dumps(brief))
     with pytest.raises(IntakeError, match="different brief"):
-        ReplayIntake(FIX / "replay_basic.json", strict=True).run(req)
+        ReplayIntake(FIX / "replay_basic.json", strict=True).run(_request(brief_dir, parameters))
