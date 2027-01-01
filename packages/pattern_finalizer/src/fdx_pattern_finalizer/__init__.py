@@ -1,5 +1,5 @@
-"""Stage 2 pattern finalizer (Milestone 1: geometry validation and the round-trip PoC)."""
+"""Stage 2 pattern finalizer: production validation and the round-trip PoC."""
 
-from .validate import validate
+from .validate import Issue, errors, validate
 
-__all__ = ["validate"]
+__all__ = ["Issue", "errors", "validate"]

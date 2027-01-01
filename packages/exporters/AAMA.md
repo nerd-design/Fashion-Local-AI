@@ -18,12 +18,12 @@ All three pass `ezdxf` audit with 0 errors. The writer is libdxfrw 0.6.3.
 | Topic | M2.2 assumption | Seamly2D reference | Decision for our writer |
 |---|---|---|---|
 | Container | AAMA R12; ASTM R13 | R12 (AC1009). The "R13" option writes **AC1014**, not R13. Seamly2D has no ASTM option. | **Confirmed:** AAMA = R12. ASTM profile = same content in an **R2000** container (ezdxf cannot write R13; no reference tool writes true R13). |
-| Piece | One BLOCK per piece + INSERT | **Confirmed.** Block name = piece name (spaces → `_` in R12). INSERT at (0, 0) on layer 1. Block base (0, 0). | Same. We offset INSERTs so pieces do not overlap. |
+| Piece | One BLOCK per piece + INSERT | **Confirmed.** Block name = piece name (spaces → `_` in R12). INSERT at (0, 0) on layer 1. Block base (0, 0). | Same. Geometry stays in IR coordinates (the draft layout already keeps pieces apart). |
 | Layers | Numeric, layer 0 unused | **Confirmed.** Layers `1 4 6 7 8 11 13 14 15 19`. Layer 0 and Defpoints exist but hold nothing in blocks. `$CLAYER` = 1. | Same. |
 | 1 boundary | Closed cut line | **Confirmed:** closed POLYLINE. Seamly2D repeats the first vertex at the end. | Closed flag, no repeated vertex. |
 | 14 sew line | Closed sew line | **Confirmed:** closed POLYLINE. | Same. |
 | 2 turn / 3 curve points | POINT per vertex | **Not used.** No layer 2 or 3 is declared. | **Omit** in M2 (straight edges). Revisit with curves in M3. |
-| 4 notch | POINT on boundary (low confidence) | **Corrected:** a **LINE** (slit). It starts on the cut line and points inward by the notch depth (6 mm). Seamly2D adds a second LINE on the sew line (`showSecondNotch`). | LINE from the cut line inward, depth from the IR notch. One LINE per notch (no second line). |
+| 4 notch | POINT on boundary (low confidence) | **Corrected:** a **LINE** (slit), the notch depth long (6 mm), with **one end on the cut line** and the other inside the piece. Seamly2D writes the inside point first. It adds a second LINE on the sew line (`showSecondNotch`). | LINE from the cut line inward (start on the cut line), depth from the IR notch. One LINE per notch. The checker accepts either end on the cut line. |
 | 6 mirror | Fold / mirror line | Declared; used only for fold lines. | Emit only for pieces cut on the fold (none yet). |
 | 7 grain | Grain LINE | **Confirmed:** one LINE, no arrowheads. | Same. |
 | 8 internal | Internal lines | **Confirmed:** open POLYLINE (the dart). | Same. |

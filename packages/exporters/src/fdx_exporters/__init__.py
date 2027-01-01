@@ -1,4 +1,5 @@
-"""Exporters from PatternIR: SVG, PDF, PDF-compatible AI, generic DXF. Each has a self-check."""
+"""Exporters from PatternIR: SVG, PDF, PDF-compatible AI, generic DXF and production DXF-AAMA /
+ASTM. Each has a self-check."""
 
 from __future__ import annotations
 
@@ -6,8 +7,9 @@ from pathlib import Path
 from typing import Any
 
 from fdx_roundtrip.svg_io import write_svg
-from fdx_schema import PatternIR
+from fdx_schema import GarmentSpec, PatternIR
 
+from .aama import check_production_dxf, read_production_dxf, write_production_dxf
 from .dxf import check_dxf, export_dxf
 from .pdf import check_pdf, write_pdf
 
@@ -17,22 +19,42 @@ def export_ai(ir: PatternIR) -> bytes:
     return write_pdf(ir)
 
 
-def export_all(ir: PatternIR, out_dir: Path, stem: str) -> dict[str, Any]:
+NAMES = {"aama": "aama.dxf", "astm": "astm.dxf"}
+
+
+def export_all(
+    ir: PatternIR, out_dir: Path, stem: str, spec: GarmentSpec | None = None
+) -> dict[str, Any]:
     out_dir.mkdir(parents=True, exist_ok=True)
     files = {
         "svg": write_svg(ir),
         "pdf": write_pdf(ir),
         "ai": export_ai(ir),
         "dxf": export_dxf(ir),
+        "aama": write_production_dxf(ir, "aama", spec),
+        "astm": write_production_dxf(ir, "astm", spec),
     }
-    for ext, data in files.items():
-        (out_dir / f"{stem}.{ext}").write_bytes(data)
+    names = {k: f"{stem}.{NAMES.get(k, k)}" for k in files}
+    for k, data in files.items():
+        (out_dir / names[k]).write_bytes(data)
     checks = {
         "pdf": check_pdf(files["pdf"], ir),
         "ai": check_pdf(files["ai"], ir),
         "dxf": check_dxf(files["dxf"]),
+        "aama": check_production_dxf(files["aama"], ir, "aama"),
+        "astm": check_production_dxf(files["astm"], ir, "astm"),
     }
-    return {"files": {ext: f"{stem}.{ext}" for ext in files}, "checks": checks, "bytes": files}
+    return {"files": names, "checks": checks, "bytes": files}
 
 
-__all__ = ["check_dxf", "check_pdf", "export_ai", "export_all", "export_dxf", "write_pdf"]
+__all__ = [
+    "check_dxf",
+    "check_pdf",
+    "check_production_dxf",
+    "export_ai",
+    "export_all",
+    "export_dxf",
+    "read_production_dxf",
+    "write_pdf",
+    "write_production_dxf",
+]
