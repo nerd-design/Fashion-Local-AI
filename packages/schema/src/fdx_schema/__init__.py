@@ -13,6 +13,7 @@ from .garmentspec import (
     MaterialSpec,
     MeasurementName,
     Size,
+    TextSource,
     UrlSource,
 )
 from .intake import (
@@ -95,6 +96,7 @@ __all__ = [
     "SeamKind",
     "VertexMove",
     "Size",
+    "TextSource",
     "UrlSource",
     "find_design_ids",
     "new_design_id",

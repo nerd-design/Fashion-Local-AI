@@ -3,7 +3,7 @@ name = "fdx-intake"
 version = "0.1.0"
 description = "Stage 1 AI intake: design brief to GarmentSpec and parameter choices"
 requires-python = ">=3.12"
-dependencies = ["fdx-schema", "fdx-roundtrip", "anthropic>=1.0", "pillow>=11"]
+dependencies = ["fdx-schema", "fdx-roundtrip", "anthropic>=1.0", "pillow>=11", "numpy>=1.26"]
 
 [build-system]
 requires = ["uv_build>=0.14.0,<0.15"]

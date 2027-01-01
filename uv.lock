@@ -195,6 +195,7 @@ dependencies = [
     { name = "anthropic" },
     { name = "fdx-roundtrip" },
     { name = "fdx-schema" },
+    { name = "numpy" },
     { name = "pillow" },
 ]
 
@@ -203,6 +204,7 @@ requires-dist = [
     { name = "anthropic", specifier = ">=1.0" },
     { name = "fdx-roundtrip", editable = "packages/roundtrip" },
     { name = "fdx-schema", editable = "packages/schema" },
+    { name = "numpy", specifier = ">=1.26" },
     { name = "pillow", specifier = ">=11" },
 ]
 
@@ -212,6 +214,7 @@ version = "0.1.0"
 source = { editable = "packages/pattern_finalizer" }
 dependencies = [
     { name = "fdx-exporters" },
+    { name = "fdx-intake" },
     { name = "fdx-roundtrip" },
     { name = "fdx-schema" },
     { name = "numpy" },
@@ -221,6 +224,7 @@ dependencies = [
 [package.metadata]
 requires-dist = [
     { name = "fdx-exporters", editable = "packages/exporters" },
+    { name = "fdx-intake", editable = "packages/intake" },
     { name = "fdx-roundtrip", editable = "packages/roundtrip" },
     { name = "fdx-schema", editable = "packages/schema" },
     { name = "numpy", specifier = ">=1.26" },

@@ -94,6 +94,78 @@ def reshape(design_id: str, values: dict[str, float], out: Path | None) -> int:
     return 0
 
 
+def _image(text: str) -> tuple[Path, str]:
+    path, _, role = text.rpartition(":") if ":" in text else (text, "", "mood")
+    return Path(path), role or "mood"
+
+
+def _color(text: str) -> dict[str, str]:
+    hx, _, rest = text.partition(":")
+    role, _, name = rest.partition(":")
+    return {k: v for k, v in (("hex", hx), ("role", role), ("name", name)) if v}
+
+
+def run_draft_cmd(args: argparse.Namespace) -> int:
+    from fdx_intake import (
+        ClaudeIntake,
+        IntakeError,
+        IntakeModel,
+        RecordingIntake,
+        ReplayIntake,
+        load_brief,
+        prepare_image,
+    )
+    from fdx_schema import DesignBrief, ImageRole
+    from pydantic import ValidationError
+
+    from .draft import run_draft
+
+    try:
+        brief, images = load_brief(args.brief) if args.brief else (None, [])
+        text = args.text_file.read_text() if args.text_file else args.text
+        update: dict = {}
+        if text:
+            update["text"] = text
+        if args.size:
+            update["size"] = args.size
+        if args.garment:
+            update["garment_type"] = args.garment
+        extra_images = [prepare_image(p, ImageRole(r)) for p, r in args.image]
+        data = (brief.model_dump(mode="json") if brief else {}) | update
+        data["colors"] = data.get("colors", []) + [_color(c) for c in args.color]
+        data["materials"] = data.get("materials", []) + [{"name": m} for m in args.material]
+        data["images"] = data.get("images", []) + [
+            {"path": str(p), "role": r} for p, r in args.image
+        ]
+        brief = DesignBrief.model_validate(data)
+        model: IntakeModel = (
+            ReplayIntake(args.replay) if args.replay else ClaudeIntake(args.model, args.effort)
+        )
+        if args.record:
+            model = RecordingIntake(model, args.record)
+        out = args.out or REPO_ROOT / "artifacts" / "draft" / datetime.now(UTC).strftime(
+            "%Y%m%dT%H%M%SZ"
+        )
+        result = run_draft(brief, [*images, *extra_images], model, out, LocalDraftStore.default())
+    except ValidationError as e:
+        print(f"error: not a valid brief\n{e}", file=sys.stderr)
+        return 2
+    except (IntakeError, ValueError) as e:
+        print(f"error: {e}", file=sys.stderr)
+        return 1
+    r, b = result.response, result.build
+    cost = f"${r.cost_usd:.4f}" if r.cost_usd is not None else "cost unknown"
+    print(f"DRAFT  {b.spec.name}  {b.spec.design_id}  ({r.served_model}, {cost})")
+    for c in b.choices:
+        print(f"  {c['name']:<16} {c['value']:>8g}  {c['source']:<7} {c['reason']}")
+    for u in b.unsupported:
+        print(f"  not supported yet: {u}")
+    for n in result.notes:
+        print(f"  {n.level}: {n.text}")
+    print(f"report: {result.files['report']}")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="fdx")
     sub = parser.add_subparsers(dest="cmd", required=True)
@@ -109,7 +181,24 @@ def main(argv: list[str] | None = None) -> int:
     fin.add_argument("--out", type=Path, default=None)
     fin.add_argument("--profile", type=_csv, default=PROFILES, help="aama,astm")
     fin.add_argument("--paper", type=_csv, default=(), help="a4,letter,a0,roll:914")
+    dr = sub.add_parser("draft", help="Stage 1: design brief to editable draft files (uses AI)")
+    dr.add_argument("brief", type=Path, nargs="?", help="brief JSON (designbrief/0.1)")
+    dr.add_argument("--text", help="brief text (instead of or over the brief file)")
+    dr.add_argument("--text-file", type=Path, help="read the brief text from a file")
+    dr.add_argument("--image", type=_image, action="append", default=[], help="path[:role]")
+    dr.add_argument("--color", action="append", default=[], help="#RRGGBB[:role[:name]]")
+    dr.add_argument("--material", action="append", default=[], help="material name")
+    dr.add_argument("--size", help="size label (XS, S, M, L, XL)")
+    dr.add_argument("--garment", help="garment type (bodice, top)")
+    dr.add_argument("--replay", type=Path, help="use a recorded answer; no API call")
+    dr.add_argument("--record", type=Path, help="save the answer for later --replay")
+    dr.add_argument("--model", help="Claude model id (default: $FDX_INTAKE_MODEL or Sonnet 5.5)")
+    dr.add_argument("--effort", default="medium", choices=["low", "medium", "high"])
+    dr.add_argument("--out", type=Path, default=None)
     args = parser.parse_args(argv)
+
+    if args.cmd == "draft":
+        return run_draft_cmd(args)
 
     if args.cmd == "finalize":
         return run_finalize(args.file, args.reference, args.out, args.profile, args.paper)

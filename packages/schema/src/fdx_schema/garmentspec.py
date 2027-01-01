@@ -89,7 +89,13 @@ class UrlSource(StrictModel):
     url: AnyUrl
 
 
-MaterialSource = Annotated[ImageSource | UrlSource, Field(discriminator="kind")]
+class TextSource(StrictModel):
+    """Named in the brief text only (no image or link)."""
+
+    kind: Literal["text"] = "text"
+
+
+MaterialSource = Annotated[ImageSource | UrlSource | TextSource, Field(discriminator="kind")]
 
 
 class MaterialSpec(StrictModel):

@@ -167,6 +167,7 @@
           "discriminator": {
             "mapping": {
               "image": "#/$defs/ImageSource",
+              "text": "#/$defs/TextSource",
               "url": "#/$defs/UrlSource"
             },
             "propertyName": "kind"
@@ -177,6 +178,9 @@
             },
             {
               "$ref": "#/$defs/UrlSource"
+            },
+            {
+              "$ref": "#/$defs/TextSource"
             }
           ],
           "title": "Source"
@@ -266,6 +270,20 @@
         "label"
       ],
       "title": "Size",
+      "type": "object"
+    },
+    "TextSource": {
+      "additionalProperties": false,
+      "description": "Named in the brief text only (no image or link).",
+      "properties": {
+        "kind": {
+          "const": "text",
+          "default": "text",
+          "title": "Kind",
+          "type": "string"
+        }
+      },
+      "title": "TextSource",
       "type": "object"
     },
     "UrlSource": {
