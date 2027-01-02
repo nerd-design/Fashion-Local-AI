@@ -244,7 +244,8 @@ def test_draft_with_size_chart_then_finalize(
     for label in ("XS", "S", "M", "L", "XL"):
         assert next(fin.glob(f"*.{label}.patternir.json"))
     assert next(fin.glob("*.rul")) and next(fin.glob("*.astm-nest.dxf"))
-    assert next(fin.glob("*.nested-a0.pdf")) and next(fin.glob("*.XL.print-a4.pdf"))
+    assert next(fin.glob("*.nested-a0.pdf")) and next(fin.glob("*.XL.print-a0.pdf"))
+    assert not list(fin.glob("*.XL.print-a4.pdf"))
     checks = report["checks"]
     assert all(c["ok"] for c in checks.values()), {k: c["issues"] for k, c in checks.items()}
     for profile in ("aama", "astm"):

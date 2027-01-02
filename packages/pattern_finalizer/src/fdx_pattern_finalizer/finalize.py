@@ -187,6 +187,8 @@ def finalize(
         name = f"{stem}.nested-{tag}.pdf"
         files[name] = write_nested_pdf(ir, graded, paper, spec)
         checks[name] = check_nested_pdf(files[name], ir, graded, paper)
+        if paper != "a0":
+            continue  # one print per size is enough; tiled pages would multiply by sizes
         for label, g in graded.items():
             name = f"{stem}.{label}.print-{tag}.pdf"
             files[name] = write_print_pdf(g, paper, _size_spec(spec, label))
