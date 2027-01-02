@@ -4,9 +4,11 @@
 2. Notches keep their relative position along their edge, so matched seams stay matched.
 3. Interior marks (drill holes, darts, labels) follow the corners by mean value coordinates
    over the original sewing line (exact for any affine change of the piece).
-   Each edge (lines or curves) follows its two corners by a similarity transform. The grainline
-   moves with its midpoint but keeps its direction and length (straight of grain).
-4. The cut line is rebuilt as the new sewing line offset by the seam allowance (curves too).
+   Each run between two nodes (corners, or inner points that a parameter moves) follows them by
+   a similarity transform. A dart with its mouth on the outline moves rigidly with the mouth.
+   The grainline moves with its midpoint but keeps its direction (straight of grain).
+4. The cut line is rebuilt as the new sewing line offset by the seam allowance (curves too),
+   with the folded-dart peak at dart mouths.
 5. The result must not add validation errors; otherwise ``ReshapeError``.
 """
 
@@ -15,8 +17,10 @@ from __future__ import annotations
 import math
 from collections.abc import Callable, Mapping, Sequence
 
-from fdx_schema import Contour, CubicSeg, LineSeg, PatternIR, Piece, Point
+from fdx_schema import Contour, CubicSeg, InternalLine, LineSeg, PatternIR, Piece, Point
 from fdx_schema import curves as K
+from fdx_schema import darts as D
+from fdx_schema.patternir import Node
 from pydantic import ValidationError
 
 from .validate import Issue, errors, validate
@@ -92,31 +96,36 @@ def _map_seg(s: LineSeg | CubicSeg, f: Callable[[Pt], Pt], a: Point, b: Point):
     return s.model_copy(update={"start": a, "end": b})
 
 
-def _reshape_piece(piece: Piece, moved: Mapping[str, Pt]) -> Piece:
-    """Corners move by ``moved[edge_id]``; each edge follows its two corners by a similarity
-    transform, so curves keep their shape and notches keep their relative position."""
+def _reshape_piece(piece: Piece, moved: Mapping[Node, Pt], nodes: set[Node]) -> Piece:
+    """Nodes move by ``moved[(edge_id, at)]``; each run of the outline between two nodes follows
+    them by a similarity transform, so curves keep their shape and notches keep their relative
+    position. Darts with a mouth on the outline move rigidly with their mouth."""
     edges = piece.outline.edges()
-    n = len(edges)
-    old = [_xy(segs[0].start) for _, segs in edges]
-    disp = [moved.get(e, (0.0, 0.0)) for e, _ in edges]
+    flat = [(e, k, sg) for e, chain in edges for k, sg in enumerate(chain)]
+    cuts = [i for i, (e, k, _) in enumerate(flat) if (e, k) in nodes]
+    if cuts[0] != 0:
+        raise ReshapeError(f"{piece.name}: the outline does not start at a corner")
+    old = [_xy(flat[i][2].start) for i in cuts]
+    disp = [moved.get((flat[i][0], flat[i][1]), (0.0, 0.0)) for i in cuts]
     new = [(p[0] + d[0], p[1] + d[1]) for p, d in zip(old, disp, strict=True)]
+    n = len(cuts)
     short = min(math.dist(a, b) for a, b in zip(new, new[1:] + new[:1], strict=True))
-    maps = {
-        e: K.similarity(old[i], old[(i + 1) % n], new[i], new[(i + 1) % n])
-        for i, (e, _) in enumerate(edges)
-    }
     segs: list[LineSeg | CubicSeg] = []
     dense_old: list[Pt] = []
     dense_new: list[Pt] = []
-    for i, (e, chain) in enumerate(edges):
-        f = maps[e]
-        for k, sg in enumerate(chain):
-            a = _pt(new[i]) if k == 0 else segs[-1].end
-            b = _pt(new[(i + 1) % n]) if k == len(chain) - 1 else _pt(f(_xy(sg.end)))
+    run_maps: list[tuple[str, list[K.Seg], Callable[[Pt], Pt]]] = []
+    for r in range(n):
+        lo, hi = cuts[r], cuts[r + 1] if r + 1 < n else len(flat)
+        f = K.similarity(old[r], old[(r + 1) % n], new[r], new[(r + 1) % n])
+        run = flat[lo:hi]
+        for j, (_, _, sg) in enumerate(run):
+            a = _pt(new[r]) if j == 0 else segs[-1].end
+            b = _pt(new[(r + 1) % n]) if j == len(run) - 1 else _pt(f(_xy(sg.end)))
             segs.append(_map_seg(sg, f, a, b))
-        pts = K.flatten([sg.pts() for sg in chain])[:-1]
+        pts = K.flatten([sg.pts() for _, _, sg in run])[:-1]
         dense_old += pts
         dense_new += [f(q) for q in pts]
+        run_maps.append((run[0][0], [sg.pts() for _, _, sg in run], f))
     if short < MIN_EDGE_MM or _area(dense_new) * _area(dense_old) <= 0:
         raise ReshapeError(
             f"{piece.name}: reshape collapses the sewing line or turns it inside out"
@@ -125,10 +134,45 @@ def _reshape_piece(piece: Piece, moved: Mapping[str, Pt]) -> Piece:
         dense_old, [(b[0] - a[0], b[1] - a[1]) for a, b in zip(dense_old, dense_new, strict=True)]
     )
     outline = Contour(segments=segs)
-    cut_line = outline.offset(piece.seam_allowance_mm) if piece.cut_line is not None else None
 
     def notch_pos(edge_id: str, p: Point) -> Point:
-        return _pt(maps[edge_id](_xy(p)))
+        q = _xy(p)
+        runs = [(K.project(chain, q)[1], g) for e, chain, g in run_maps if e == edge_id]
+        return _pt(min(runs, key=lambda r: r[0])[1](q)) if runs else _pt(f(q))
+
+    rigid: dict[str, Pt] = {}
+    for m in D.mouths(piece.outline, piece.internal_lines):
+        a2, b2 = f(m.a), f(m.b)
+        rigid[m.name] = (
+            (a2[0] - m.a[0] + b2[0] - m.b[0]) / 2,
+            (a2[1] - m.a[1] + b2[1] - m.b[1]) / 2,
+        )
+
+    def in_dart(q: Pt) -> Pt | None:
+        for m in D.mouths(piece.outline, piece.internal_lines):
+            tri = [m.a, m.apex, m.b]
+            if math.dist(q, m.apex) <= 20.0 or _inside(q, tri):
+                return rigid[m.name]
+        return None
+
+    def move_mark(q: Pt) -> Pt:
+        d = in_dart(q)
+        return (q[0] + d[0], q[1] + d[1]) if d else f(q)
+
+    def move_line(il: InternalLine) -> InternalLine:
+        d = rigid.get(il.name)
+        pts = [_xy(q) for q in il.line.points]
+        moved_pts = [(q[0] + d[0], q[1] + d[1]) for q in pts] if d else [f(q) for q in pts]
+        return il.model_copy(
+            update={"line": il.line.model_copy(update={"points": [_pt(q) for q in moved_pts]})}
+        )
+
+    internal = [move_line(il) for il in piece.internal_lines]
+    cut_line = (
+        D.cut_line(outline, piece.seam_allowance_mm, internal)
+        if piece.cut_line is not None
+        else None
+    )
 
     # The grainline keeps its direction; its length follows the piece (a shorter sleeve gets a
     # shorter grainline, so it stays inside).
@@ -148,24 +192,21 @@ def _reshape_piece(piece: Piece, moved: Mapping[str, Pt]) -> Piece:
                 nt.model_copy(update={"position": notch_pos(nt.edge_id, nt.position)})
                 for nt in piece.notches
             ],
-            "drill_holes": [_pt(f(_xy(d))) for d in piece.drill_holes],
-            "internal_lines": [
-                il.model_copy(
-                    update={
-                        "line": il.line.model_copy(
-                            update={
-                                "points": [_pt(f(_xy(q))) for q in il.line.points],
-                            }
-                        )
-                    }
-                )
-                for il in piece.internal_lines
-            ],
+            "drill_holes": [_pt(move_mark(_xy(d))) for d in piece.drill_holes],
+            "internal_lines": internal,
             "labels": [
                 lb.model_copy(update={"position": _pt(f(_xy(lb.position)))}) for lb in piece.labels
             ],
         }
     )
+
+
+def _inside(p: Pt, tri: Sequence[Pt]) -> bool:
+    def cross(a: Pt, b: Pt) -> float:
+        return (b[0] - a[0]) * (p[1] - a[1]) - (b[1] - a[1]) * (p[0] - a[0])
+
+    c = [cross(tri[i], tri[(i + 1) % 3]) for i in range(3)]
+    return all(x >= 0 for x in c) or all(x <= 0 for x in c)
 
 
 def _key(i: Issue) -> tuple[str, str | None, str | None, str | None]:
@@ -182,13 +223,13 @@ def apply_parameters(ir: PatternIR, values: Mapping[str, float]) -> PatternIR:
         if not p.min <= v <= p.max:
             raise ReshapeError(f"{name} = {v} is outside its safe range [{p.min}, {p.max}]")
 
-    disp: dict[str, dict[str, Pt]] = {}
+    disp: dict[str, dict[Node, Pt]] = {}
     for name, v in values.items():
         p = known[name]
         delta = v - p.value
         for m in p.moves:
-            d = disp.setdefault(m.piece, {}).get(m.edge_id, (0.0, 0.0))
-            disp[m.piece][m.edge_id] = (d[0] + delta * m.dx, d[1] + delta * m.dy)
+            d = disp.setdefault(m.piece, {}).get((m.edge_id, m.at), (0.0, 0.0))
+            disp[m.piece][(m.edge_id, m.at)] = (d[0] + delta * m.dx, d[1] + delta * m.dy)
 
     pieces = []
     for piece in ir.pieces:
@@ -196,7 +237,7 @@ def apply_parameters(ir: PatternIR, values: Mapping[str, float]) -> PatternIR:
         if not moved or all(d == (0.0, 0.0) for d in moved.values()):
             pieces.append(piece)
             continue
-        pieces.append(_reshape_piece(piece, moved))
+        pieces.append(_reshape_piece(piece, moved, ir.nodes(piece.name)))
     params = [
         p.model_copy(update={"value": values[p.name]}) if p.name in values else p
         for p in ir.parameters
