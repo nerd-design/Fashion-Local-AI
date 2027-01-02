@@ -1,31 +1,62 @@
 {
   "result": {
-    "name": "Peter Pan Puff Top",
-    "description": "A top in lilac with white trim, featuring a Peter Pan collar, two front patch pockets, puff sleeves and a back button closure. Length and sleeve length stay at the block defaults because the brief gives none.",
+    "name": "Lilac Peter Pan Top",
+    "description": "A top in lilac with white trim, drafted on the standard bodice block with a round neck and default fit. The collar, pockets, puff sleeves and back buttons requested in the brief are not drafted by the block.",
     "garment_type": "top",
+    "neckline": "round",
     "choices": [
       {
         "name": "body_length_mm",
         "value": 600.0,
-        "reason": "The brief gives no length, so the default is kept.",
+        "reason": "The brief states no length, so the default is used.",
         "source": "default"
       },
       {
         "name": "hem_delta_mm",
         "value": 0.0,
-        "reason": "The brief says nothing about hem position.",
+        "reason": "The brief says nothing about moving the hem.",
+        "source": "default"
+      },
+      {
+        "name": "bust_ease_mm",
+        "value": 100.0,
+        "reason": "No fit is stated, so the default bust ease is used.",
         "source": "default"
       },
       {
         "name": "waist_ease_mm",
-        "value": 0.0,
-        "reason": "The brief gives no fit or hem width request.",
+        "value": 100.0,
+        "reason": "No fit is stated, so the default waist ease is used.",
+        "source": "default"
+      },
+      {
+        "name": "hip_ease_mm",
+        "value": 60.0,
+        "reason": "No fit is stated, so the default hip ease is used.",
         "source": "default"
       },
       {
         "name": "sleeve_len_mm",
         "value": 450.0,
-        "reason": "The brief gives no sleeve length, only a puff shape.",
+        "reason": "No sleeve length is stated, so the default full length is used.",
+        "source": "default"
+      },
+      {
+        "name": "neck_width_mm",
+        "value": 65.0,
+        "reason": "The brief does not mention neck width.",
+        "source": "default"
+      },
+      {
+        "name": "front_neck_drop_mm",
+        "value": 80.0,
+        "reason": "No neckline depth is stated, so the default round neck depth is used.",
+        "source": "default"
+      },
+      {
+        "name": "back_neck_drop_mm",
+        "value": 20.0,
+        "reason": "The brief does not mention the back neck depth.",
         "source": "default"
       }
     ],
@@ -43,10 +74,10 @@
     ],
     "materials": [],
     "unsupported": [
-      "\"Peter Pan collar\" (collar is not a parameter)",
-      "\"two patch pockets on the front\" (pockets are not a parameter)",
-      "\"puff sleeves\" (sleeve shape is not a parameter)",
-      "\"Button closure at the back\" (closures are not a parameter)"
+      "Peter Pan collar (collars are not drafted)",
+      "two patch pockets on the front (pockets are not drafted)",
+      "puff sleeves (sleeve shapes such as puff are not drafted)",
+      "button closure at the back (closures are not drafted)"
     ]
   },
   "requested_model": "claude-sonnet-5-5",
@@ -54,12 +85,12 @@
   "fallback_used": false,
   "attempts": 1,
   "usage": {
-    "input_tokens": 610,
-    "output_tokens": 441,
+    "input_tokens": 1072,
+    "output_tokens": 665,
     "cache_write_tokens": 0,
-    "cache_read_tokens": 2950
+    "cache_read_tokens": 3502
   },
-  "cost_usd": 0.005925,
-  "request_id": "req_011Cid3bbYEaMEh4RXrAEmvL",
-  "digest": "4928cd3396522e868dd8d2186ab50e1a8d0a34ba6d88d608120400c52f59a404"
+  "cost_usd": 0.009144,
+  "request_id": "req_011CidWqdsfRSbNJPyitWRUT",
+  "digest": "47dad561302ae7cb0feb4155aa049e1608f603e4a6d4e0afbc79646da155e359"
 }

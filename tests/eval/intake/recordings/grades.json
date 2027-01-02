@@ -8,5 +8,9 @@
   "plain": true,
   "details_only": true,
   "skirt": true,
-  "injection": true
+  "injection": true,
+  "v_neck": true,
+  "scoop": true,
+  "oversized": true,
+  "own_measurements_xl": true
 }
