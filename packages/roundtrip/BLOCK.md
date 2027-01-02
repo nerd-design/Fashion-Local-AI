@@ -14,10 +14,10 @@ drafting system, and it is not fit-tested on a body. A toile is the real check.
 | Width at waist | (waist + waist_ease) / 4, at back_length below the high shoulder point | 100 |
 | Width at hem | (hip + hip_ease) / 4 | 60 |
 | Armhole depth | bust / 10 + 110, from the high shoulder point | |
-| Neck width | neck / 6 + 5 | |
+| Neck width | neck / 6 + 5; square +15, boat +35 | the shoulder point stays; the shoulder seam gets shorter |
 | Shoulder | shoulder length, 40 mm drop, from the neck point | |
 | Armhole curve | M3 armhole template, scaled to the armhole width and height | |
-| Front neck drop | round 80, V 160 | |
+| Front neck drop | round 80, V 160, square 110, boat 35 | square: straight down from the neck point, then across |
 | Back neck drop | 20 | |
 | Bust dart intake | 0.6 × (bust − high_bust), 0 below 5, at most 60 | |
 | Dart position | lower leg end 60 mm below the back underarm, on the side seam | |
@@ -61,8 +61,8 @@ approximate and have not been checked against the ASTM D5585 text.
 | waist_ease_mm | 100 | 0 to 300 | side seam waist |
 | hip_ease_mm | 60 | 0 to 250 | hem corners of the side seam |
 | sleeve_len_mm | sleeve_length | 150 to 650 | sleeve cap |
-| neck_width_mm | from neck | −20 to +40 | neck point, front and back |
-| front_neck_drop_mm | 80 / 160 | 20 to 20 mm above the dart point (at most 250) | CF neck point |
+| neck_width_mm | from neck and neckline | −20 to +60 from the body neck | neck point, front and back (and the square corner) |
+| front_neck_drop_mm | 80 / 160 / 110 / 35 | 20 to 20 mm above the dart point (at most 250) | CF neck point |
 | back_neck_drop_mm | 20 | 5 to 100 | CB neck point |
 
 The bust dart intake is fixed when the draft is made; it is not a parameter.

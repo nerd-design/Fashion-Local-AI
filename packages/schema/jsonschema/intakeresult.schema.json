@@ -140,7 +140,9 @@
     "Neckline": {
       "enum": [
         "round",
-        "v"
+        "v",
+        "square",
+        "boat"
       ],
       "title": "Neckline",
       "type": "string"
@@ -217,7 +219,7 @@
     },
     "neckline": {
       "$ref": "#/$defs/Neckline",
-      "description": "Neckline shape of the block: round or v"
+      "description": "Neckline shape of the block: round, v, square or boat"
     },
     "unsupported": {
       "description": "Features the brief asks for that the block cannot give, e.g. 'a collar'",

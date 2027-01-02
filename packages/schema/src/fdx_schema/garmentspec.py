@@ -111,6 +111,8 @@ class MaterialSpec(StrictModel):
 class Neckline(StrEnum):
     ROUND = "round"
     V = "v"
+    SQUARE = "square"
+    BOAT = "boat"
 
 
 class Style(StrictModel):
