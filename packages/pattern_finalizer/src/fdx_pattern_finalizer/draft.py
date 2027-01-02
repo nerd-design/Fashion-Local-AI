@@ -25,8 +25,8 @@ from fdx_intake import (
 from fdx_roundtrip import bodice_from_spec
 from fdx_roundtrip.dxf_io import write_dxf
 from fdx_roundtrip.store import DraftStore
-from fdx_roundtrip.svg_io import write_svg
-from fdx_schema import DesignBrief, PatternIR
+from fdx_roundtrip.svg_io import DesignFills, Swatch, write_svg
+from fdx_schema import ColorRole, DesignBrief, PatternIR
 
 from .poc import file_name
 from .reshape import ReshapeError, apply_parameters
@@ -75,7 +75,7 @@ def run_draft(
 
     out.mkdir(parents=True, exist_ok=True)
     data = {
-        "svg": write_svg(ir),
+        "svg": write_svg(ir, design_fills(ir, build)),
         "dxf": write_dxf(ir),
         "pdf": write_pdf(ir),
         "ai": export_ai(ir),
@@ -95,6 +95,21 @@ def run_draft(
         store.save(base, build.spec)
         store.save_reshaped(ir)
     return DraftResult(ir, build, response, notes, files)
+
+
+def design_fills(ir: PatternIR, build: IntakeBuild) -> DesignFills | None:
+    """Exact hex fills set in code; the model never renders colour."""
+    if not build.colors:
+        return None
+    swatches = [
+        Swatch(f"c{i}", c.spec.hex, f"{c.spec.name or c.spec.hex} · {c.spec.role.value}")
+        for i, c in enumerate(build.colors, 1)
+    ]
+    main = next(
+        (sw for sw, c in zip(swatches, build.colors, strict=True) if c.spec.role is ColorRole.MAIN),
+        swatches[0],
+    )
+    return DesignFills(swatches, {p.name: main.id for p in ir.pieces})
 
 
 def intake_json(build: IntakeBuild, response: IntakeResponse, notes: list[Note]) -> dict:
