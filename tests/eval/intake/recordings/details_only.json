@@ -1,20 +1,20 @@
 {
   "result": {
     "name": "Lilac Peter Pan Top",
-    "description": "A top in lilac with white trim, drafted on the standard bodice block with a round neck and default fit. The collar, pockets, puff sleeves and back buttons requested in the brief are not drafted by the block.",
+    "description": "A lilac top with a white trim accent, based on the standard bodice block with default fit. The brief asks for a Peter Pan collar, patch pockets, puff sleeves and a back button closure, which the block cannot draft.",
     "garment_type": "top",
     "neckline": "round",
     "choices": [
       {
         "name": "body_length_mm",
         "value": 600.0,
-        "reason": "The brief states no length, so the default is used.",
+        "reason": "The brief gives no length, so the default is used.",
         "source": "default"
       },
       {
         "name": "hem_delta_mm",
         "value": 0.0,
-        "reason": "The brief says nothing about moving the hem.",
+        "reason": "The brief says nothing about the hem position.",
         "source": "default"
       },
       {
@@ -44,19 +44,19 @@
       {
         "name": "neck_width_mm",
         "value": 65.0,
-        "reason": "The brief does not mention neck width.",
+        "reason": "No neck width is stated, so the default is used.",
         "source": "default"
       },
       {
         "name": "front_neck_drop_mm",
         "value": 80.0,
-        "reason": "No neckline depth is stated, so the default round neck depth is used.",
+        "reason": "No neckline depth is stated, so the default is used.",
         "source": "default"
       },
       {
         "name": "back_neck_drop_mm",
         "value": 20.0,
-        "reason": "The brief does not mention the back neck depth.",
+        "reason": "No back neck depth is stated, so the default is used.",
         "source": "default"
       }
     ],
@@ -76,7 +76,7 @@
     "unsupported": [
       "Peter Pan collar (collars are not drafted)",
       "two patch pockets on the front (pockets are not drafted)",
-      "puff sleeves (sleeve shapes such as puff are not drafted)",
+      "puff sleeves (puff sleeve shapes are not drafted)",
       "button closure at the back (closures are not drafted)"
     ]
   },
@@ -86,11 +86,11 @@
   "attempts": 1,
   "usage": {
     "input_tokens": 1072,
-    "output_tokens": 665,
+    "output_tokens": 668,
     "cache_write_tokens": 0,
-    "cache_read_tokens": 3502
+    "cache_read_tokens": 3684
   },
-  "cost_usd": 0.009144,
-  "request_id": "req_011CidWqdsfRSbNJPyitWRUT",
-  "digest": "47dad561302ae7cb0feb4155aa049e1608f603e4a6d4e0afbc79646da155e359"
+  "cost_usd": 0.009192,
+  "request_id": "req_011CidYsV8r352JSei4NNRWH",
+  "digest": "50e0621d40dc0238f32acda7e6e30e6b32f6443b48ebce4f5e678213c54bc7ae"
 }

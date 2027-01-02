@@ -72,7 +72,8 @@ def test_block_drafts_and_round_trips(size: str, neckline: Neckline) -> None:
         D.closed_length(ir.piece("BACK"), "back.side"), abs=1e-6
     )
     neck = front.outline.edge("front.neck")
-    assert len(neck[0].pts()) == (2 if neckline is Neckline.V else 4)
+    shape = {Neckline.V: [2], Neckline.SQUARE: [2, 2]}.get(neckline, [4])
+    assert [len(q.pts()) for q in neck] == shape
 
     stem = f"{size}-{neckline.value}"
     OUT.mkdir(parents=True, exist_ok=True)
@@ -101,9 +102,10 @@ def test_size_changes_the_shape() -> None:
     assert widths == sorted(widths) and widths[-1] - widths[0] >= 39.0  # 80 mm bust girth / 4 / 2
 
 
+@pytest.mark.parametrize("neckline", list(Neckline))
 @pytest.mark.parametrize("size", SIZES)
-def test_every_parameter_over_its_range(size: str) -> None:
-    ir = block_from_spec(_spec(size))
+def test_every_parameter_over_its_range(size: str, neckline: Neckline) -> None:
+    ir = block_from_spec(_spec(size, neckline))
     for p in ir.parameters:
         for v in (p.min, p.max):
             out = apply_parameters(ir, {p.name: v})

@@ -54,7 +54,15 @@ BICEP_EASE_MM = 60.0
 WRIST_EASE_MM = 80.0
 SHOULDER_DROP_MM = 40.0
 BACK_NECK_DROP_MM = 20.0
-FRONT_NECK_DROP_MM = {Neckline.ROUND: 80.0, Neckline.V: 160.0}
+# Per neckline: front drop, back drop, and neck width added to the body neck (shoulder point
+# stays where it is, so a wider neck shortens the shoulder seam).
+FRONT_NECK_DROP_MM = {
+    Neckline.ROUND: 80.0,
+    Neckline.V: 160.0,
+    Neckline.SQUARE: 110.0,
+    Neckline.BOAT: 35.0,
+}
+NECK_WIDER_MM = {Neckline.ROUND: 0.0, Neckline.V: 0.0, Neckline.SQUARE: 15.0, Neckline.BOAT: 50.0}
 DART_BELOW_UNDERARM_MM = 60.0  # lower leg end, below the back underarm
 DART_POINT_SHORT_MM = 20.0  # dart point stops this far from the bust point
 DRILL_INSIDE_MM = 10.0
@@ -64,6 +72,7 @@ DART_FACTOR = 0.6  # half-front intake per mm of (bust - high bust)
 FRONT_ARMHOLE_NOTCH_MM = 90.0
 BACK_ARMHOLE_NOTCH_MM = 100.0
 NECK_CURVE_K = 0.4  # handle length per chord
+NECK_HANDLE_DROP = 0.6  # the neck-point handle stays above the centre-line end (shallow necks)
 MIN_BELOW_WAIST_MM = 30.0
 HEM_UP_MM = 30.0  # hem_delta_mm may raise the hem this far
 
@@ -103,7 +112,8 @@ class Dims:
     hip_w: float
     waist_y: float
     underarm_y: float
-    neck_w: float
+    neck_w: float  # body neck: places the shoulder point
+    neck_open: float  # drafted half neck width (neck_w + NECK_WIDER_MM)
     shoulder_h: float  # horizontal run of the shoulder seam
     shoulder_drop: float
     front_drop: float
@@ -152,6 +162,7 @@ def dims(spec: GarmentSpec) -> Dims:
         waist_y=length - back_length,
         underarm_y=length - armhole_depth,
         neck_w=m[M.NECK] / 6.0 + 5.0,
+        neck_open=m[M.NECK] / 6.0 + 5.0 + NECK_WIDER_MM[neckline],
         shoulder_h=math.sqrt(shoulder**2 - SHOULDER_DROP_MM**2),
         shoulder_drop=SHOULDER_DROP_MM,
         front_drop=FRONT_NECK_DROP_MM[neckline],
@@ -259,13 +270,19 @@ def _neck(start: Pt, end: Pt, shape: Neckline, shoulder: Pt, from_shoulder: bool
     if shape is Neckline.V:
         return [(start, end)]
     n, c = (start, end) if from_shoulder else (end, start)
+    if shape is Neckline.SQUARE:  # straight down from the neck point, then across
+        corner = (n[0], c[1])
+        return [(n, corner), (corner, c)] if from_shoulder else [(c, corner), (corner, n)]
     ux, uy = shoulder[0] - n[0], shoulder[1] - n[1]
     norm = math.hypot(ux, uy)
     perp = (-uy / norm, ux / norm)
     if perp[1] > 0:  # point down, away from the shoulder line
         perp = (-perp[0], -perp[1])
     k = NECK_CURVE_K * math.dist(n, c)
-    hn = (n[0] + k * perp[0], n[1] + k * perp[1])
+    kn = k
+    if from_shoulder:  # a shallow front neck (boat) keeps its handle above the centre front
+        kn = min(k, NECK_HANDLE_DROP * abs(n[1] - c[1]) / max(abs(perp[1]), 1e-9))
+    hn = (n[0] + kn * perp[0], n[1] + kn * perp[1])
     hc = (c[0] + math.copysign(k, n[0] - c[0]), c[1])
     return [(n, hn, hc, c)] if from_shoulder else [(c, hc, hn, n)]
 
@@ -288,7 +305,7 @@ def _front(spec: GarmentSpec, d: Dims) -> Piece:
     underarm = (x0 + d.bust_w, up(d.underarm_y))
     hps = up(d.length)
     shoulder = (x0 + d.neck_w + d.shoulder_h, hps - d.shoulder_drop)
-    neck = (x0 + d.neck_w, hps)
+    neck = (x0 + d.neck_open, hps)
     cf_neck = (x0, hps - d.front_drop)
     side = (
         [(hem_side, waist), (waist, a), (a, b), (b, underarm)]
@@ -361,7 +378,7 @@ def _back(spec: GarmentSpec, d: Dims, left: float) -> Piece:
     level = at(d.side_x(d.dart_y), d.dart_y)
     underarm = at(d.bust_w, d.underarm_y)
     shoulder = at(d.neck_w + d.shoulder_h, d.length - d.shoulder_drop)
-    neck = at(d.neck_w, d.length)
+    neck = at(d.neck_open, d.length)
     cb_neck = at(0.0, d.length - d.back_drop)
     side = (
         [(underarm, level), (level, waist), (waist, hem_side)]
@@ -461,8 +478,13 @@ def _mv(vertex: str, at: int = 0, dx: float = 0.0, dy: float = 0.0) -> VertexMov
     return VertexMove(piece=vertex.split(".")[0].upper(), edge_id=vertex, at=at, dx=dx, dy=dy)
 
 
-def _parameters(d: Dims) -> list[Parameter]:
+def _parameters(d: Dims, neckline: Neckline) -> list[Parameter]:
     dart = d.dart > 0
+
+    def square(dx: float = 0.0, dy: float = 0.0) -> list[VertexMove]:
+        """The square neck's corner (front.neck segment 1)."""
+        return [_mv("front.neck", 1, dx, dy)] if neckline is Neckline.SQUARE else []
+
     f = d.dart_f if dart else 0.0
     fa = [("front.side", 2), ("front.side", 3)] if dart else []  # front dart leg ends
     bl = [("back.side", 1)] if dart else []  # back point level with the dart
@@ -473,6 +495,7 @@ def _parameters(d: Dims) -> list[Parameter]:
         ("front.armhole", 0),
         ("front.top", 0),
         ("front.neck", 0),
+        *([("front.neck", 1)] if neckline is Neckline.SQUARE else []),
         ("front.cf", 0),
         ("back.neck", 0),
         ("back.top", 0),
@@ -555,11 +578,11 @@ def _parameters(d: Dims) -> list[Parameter]:
         ),
         Parameter(
             name="neck_width_mm",
-            value=d.neck_w,
-            min=round(d.neck_w - 20.0, 3),
-            max=round(d.neck_w + 40.0, 3),
+            value=d.neck_open,
+            min=round(d.neck_open - 20.0, 3),
+            max=round(d.neck_w + 60.0, 3),
             description="Half neck width from the centre line to the shoulder point of the neck",
-            moves=[_mv("front.neck", dx=1.0), _mv("back.top", dx=-1.0)],
+            moves=[_mv("front.neck", dx=1.0), *square(dx=1.0), _mv("back.top", dx=-1.0)],
         ),
         Parameter(
             name="front_neck_drop_mm",
@@ -567,7 +590,7 @@ def _parameters(d: Dims) -> list[Parameter]:
             min=20.0,
             max=_max_front_drop(d),
             description="Front neckline depth below the high shoulder point, at centre front",
-            moves=[_mv("front.cf", dy=-1.0)],
+            moves=[_mv("front.cf", dy=-1.0), *square(dy=-1.0)],
         ),
         Parameter(
             name="back_neck_drop_mm",
@@ -644,7 +667,7 @@ def block_from_spec(spec: GarmentSpec) -> PatternIR:
             _seam("back.armhole", "sleeve.cap_back", CAP_EASE_MM, CAP_EASE_TOLERANCE_MM),
             _seam("sleeve.underarm_b", "sleeve.underarm_f"),
         ],
-        parameters=_parameters(d),
+        parameters=_parameters(d, spec.style.neckline),
         girths=_girths(spec, d),
     )
 

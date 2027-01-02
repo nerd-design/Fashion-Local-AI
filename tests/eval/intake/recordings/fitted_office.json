@@ -1,15 +1,15 @@
 {
   "result": {
     "name": "Tucked Office Top",
-    "description": "A fitted long-sleeved office top in black stretch crepe, cut close to the body and short enough to tuck into high-waisted trousers. It has a round neckline and full-length sleeves to the wrist.",
+    "description": "A fitted bodice top in black stretch crepe with long sleeves to the wrist. It sits close to the body and is worn tucked into high-waisted trousers.",
     "garment_type": "top",
     "neckline": "round",
     "choices": [
       {
         "name": "body_length_mm",
-        "value": 600.0,
-        "reason": "The brief gives no length beyond tucking into high-waisted trousers, so the default is kept.",
-        "source": "default"
+        "value": 620.0,
+        "reason": "Worn tucked into high-waisted trousers, so a hip-length body gives enough length to tuck.",
+        "source": "text"
       },
       {
         "name": "hem_delta_mm",
@@ -19,44 +19,44 @@
       },
       {
         "name": "bust_ease_mm",
-        "value": 45.0,
-        "reason": "\"Fitted\" and \"close to the body\" in stretch crepe call for low bust ease.",
+        "value": 50.0,
+        "reason": "Fitted, close to the body in a stretch fabric.",
         "source": "text"
       },
       {
         "name": "waist_ease_mm",
         "value": 40.0,
-        "reason": "\"Fitted\" and \"close to the body\" call for low waist ease.",
+        "reason": "Fitted, close to the body in a stretch fabric.",
         "source": "text"
       },
       {
         "name": "hip_ease_mm",
-        "value": 35.0,
-        "reason": "\"No extra room at the hem\" keeps hem ease at the fitted value.",
+        "value": 30.0,
+        "reason": "Close to the body with no extra room at the hem.",
         "source": "text"
       },
       {
         "name": "sleeve_len_mm",
         "value": 450.0,
-        "reason": "\"Long sleeves to the wrist\" matches the full-length default.",
+        "reason": "Long sleeves to the wrist.",
         "source": "text"
       },
       {
         "name": "neck_width_mm",
         "value": 65.0,
-        "reason": "No neck width is stated, so the default is kept.",
+        "reason": "No neck width stated.",
         "source": "default"
       },
       {
         "name": "front_neck_drop_mm",
         "value": 80.0,
-        "reason": "No neckline is stated, so the default round neck depth is kept.",
+        "reason": "No neckline stated, so the round default is used.",
         "source": "default"
       },
       {
         "name": "back_neck_drop_mm",
         "value": 20.0,
-        "reason": "Nothing in the brief changes the back neck.",
+        "reason": "No neckline stated, so the round default is used.",
         "source": "default"
       }
     ],
@@ -85,11 +85,11 @@
   "attempts": 1,
   "usage": {
     "input_tokens": 1096,
-    "output_tokens": 690,
+    "output_tokens": 621,
     "cache_write_tokens": 0,
-    "cache_read_tokens": 3502
+    "cache_read_tokens": 3684
   },
-  "cost_usd": 0.009442,
-  "request_id": "req_011CidWpaKKffm42SkvB4hsF",
-  "digest": "69b253156b5958abbb7489483526b7e5b51f4d13d332df3ee7b41872098f43da"
+  "cost_usd": 0.00877,
+  "request_id": "req_011CidYrMvyp5mxKNtZosKrn",
+  "digest": "24a43cb4fb1f20468962bc42b73986be89150095ff72cf79efa5ba8c39c2c73d"
 }

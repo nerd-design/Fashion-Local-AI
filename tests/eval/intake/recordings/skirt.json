@@ -1,20 +1,20 @@
 {
   "result": {
-    "name": "Rust A-line midi skirt",
-    "description": "An A-line midi skirt in rust wool crepe with a wide waistband and a side zip. The block can only give a bodice, so the skirt shape is approximated with a flared hem ease.",
+    "name": "Rust Wool Crepe Midi Skirt",
+    "description": "An A-line midi skirt in rust wool crepe with a side zip and a wide waistband. The bodice block cannot draft a skirt, so the block defaults are used.",
     "garment_type": "skirt",
     "neckline": "round",
     "choices": [
       {
         "name": "body_length_mm",
         "value": 600.0,
-        "reason": "The brief does not set a length for the bodice block, so the default is kept.",
+        "reason": "The brief does not affect the bodice length, so the default is used.",
         "source": "default"
       },
       {
         "name": "hem_delta_mm",
         "value": 0.0,
-        "reason": "Nothing in the brief moves the hem.",
+        "reason": "The brief does not ask for a hem adjustment.",
         "source": "default"
       },
       {
@@ -31,32 +31,32 @@
       },
       {
         "name": "hip_ease_mm",
-        "value": 120.0,
-        "reason": "A-line shape in the brief calls for extra ease at the hem.",
-        "source": "text"
+        "value": 60.0,
+        "reason": "No fit is stated for the hem, so the default is used.",
+        "source": "default"
       },
       {
         "name": "sleeve_len_mm",
         "value": 450.0,
-        "reason": "The brief has no sleeves, so the default is kept.",
+        "reason": "The skirt has no sleeves, so the default is used.",
         "source": "default"
       },
       {
         "name": "neck_width_mm",
         "value": 65.0,
-        "reason": "No neckline is mentioned.",
+        "reason": "The brief mentions no neckline.",
         "source": "default"
       },
       {
         "name": "front_neck_drop_mm",
         "value": 80.0,
-        "reason": "No neckline is mentioned.",
+        "reason": "The brief mentions no neckline.",
         "source": "default"
       },
       {
         "name": "back_neck_drop_mm",
         "value": 20.0,
-        "reason": "No neckline is mentioned.",
+        "reason": "The brief mentions no neckline.",
         "source": "default"
       }
     ],
@@ -78,7 +78,7 @@
       }
     ],
     "unsupported": [
-      "midi skirt (the block is a bodice and does not draft skirts)",
+      "A-line midi skirt (the block is a bodice and does not draft skirts)",
       "side zip (closures are not drafted)",
       "wide waistband (waistbands are not drafted)"
     ]
@@ -89,11 +89,11 @@
   "attempts": 1,
   "usage": {
     "input_tokens": 1005,
-    "output_tokens": 674,
+    "output_tokens": 657,
     "cache_write_tokens": 0,
-    "cache_read_tokens": 3502
+    "cache_read_tokens": 3684
   },
-  "cost_usd": 0.0091,
-  "request_id": "req_011CidWqvHtoc6rhKzvL9A1D",
-  "digest": "c869e760d10ede4e49c16faf6b15b81530cbaf3900288be180669246ec505855"
+  "cost_usd": 0.008948,
+  "request_id": "req_011CidYsojXqtMyxwsyJKhiD",
+  "digest": "1d93ecb0ff439635928d7c7cd4a94638d5fba02c04f618e0f30ba59ee6093955"
 }

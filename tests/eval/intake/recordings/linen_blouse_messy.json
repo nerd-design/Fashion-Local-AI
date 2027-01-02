@@ -1,14 +1,14 @@
 {
   "result": {
     "name": "Resort Linen Blouse",
-    "description": "A relaxed linen blouse in sage green with cream topstitching, worn untucked over wide trousers. It has a round neck, elbow-length sleeves, hip length and a slight swing at the hem.",
+    "description": "A relaxed linen blouse in sage green with cream topstitching and elbow-length sleeves. It ends at the hip to be worn untucked over wide trousers, with a little swing at the hem and a round neck.",
     "garment_type": "top",
     "neckline": "round",
     "choices": [
       {
         "name": "body_length_mm",
         "value": 620.0,
-        "reason": "Brief asks for hip length, about 620 at the hip.",
+        "reason": "Hip length, worn untucked over wide trousers.",
         "source": "text"
       },
       {
@@ -20,43 +20,43 @@
       {
         "name": "bust_ease_mm",
         "value": 155.0,
-        "reason": "Fit is relaxed, so bust ease 140-170.",
+        "reason": "Relaxed fit asks for 140-170 bust ease.",
         "source": "text"
       },
       {
         "name": "waist_ease_mm",
         "value": 205.0,
-        "reason": "Fit is relaxed, so waist ease 180-230.",
+        "reason": "Relaxed fit asks for 180-230 waist ease.",
         "source": "text"
       },
       {
         "name": "hip_ease_mm",
         "value": 160.0,
-        "reason": "Relaxed hem ease of 120 plus 40 for a little swing at the hem.",
+        "reason": "Relaxed hip ease of 120 plus 40 for a little swing at the hem.",
         "source": "text"
       },
       {
         "name": "sleeve_len_mm",
         "value": 250.0,
-        "reason": "Brief asks for elbow length sleeves.",
+        "reason": "Elbow-length sleeves are requested.",
         "source": "text"
       },
       {
         "name": "neck_width_mm",
         "value": 65.0,
-        "reason": "Brief does not say the neck is wide or narrow.",
+        "reason": "Round neck with no width change stated.",
         "source": "default"
       },
       {
         "name": "front_neck_drop_mm",
         "value": 80.0,
-        "reason": "Plain round neck stated, so the default depth.",
+        "reason": "Plain round neck with no depth stated.",
         "source": "default"
       },
       {
         "name": "back_neck_drop_mm",
         "value": 20.0,
-        "reason": "Nothing in the brief affects the back neck.",
+        "reason": "Nothing in the brief changes the back neck.",
         "source": "default"
       }
     ],
@@ -90,11 +90,11 @@
   "attempts": 1,
   "usage": {
     "input_tokens": 1119,
-    "output_tokens": 659,
+    "output_tokens": 653,
     "cache_write_tokens": 0,
-    "cache_read_tokens": 3502
+    "cache_read_tokens": 3684
   },
-  "cost_usd": 0.009178,
-  "request_id": "req_011CidWpHRaJ8E6nchNPz7Up",
-  "digest": "61cfb6e576dc58ae36278214e82f3ad7ac59149483b6f1ad58c25c6fb22daa88"
+  "cost_usd": 0.009136,
+  "request_id": "req_011CidYr3zj8eZK8TrF5f9ys",
+  "digest": "183b0c3c7ed84e2e3459a96667b8f4a5dcb4ab4815954e7dffa5b6d8d82e213a"
 }

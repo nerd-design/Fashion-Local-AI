@@ -1,62 +1,62 @@
 {
   "result": {
     "name": "Ivory Evening V-Neck Top",
-    "description": "A fitted V-neck evening top in ivory silk crepe de chine. It is hip length with long sleeves to the wrist, and sits close to the body through the bust and waist.",
+    "description": "A fitted V-neck evening top in ivory silk crepe de chine. It is hip length with long sleeves to the wrist and sits close to the body through the bust and waist.",
     "garment_type": "top",
     "neckline": "v",
     "choices": [
       {
         "name": "body_length_mm",
         "value": 620.0,
-        "reason": "Hip length is about 620 mm for size M.",
+        "reason": "Brief asks for hip length, about 620 at the hip.",
         "source": "text"
       },
       {
         "name": "hem_delta_mm",
         "value": 0.0,
-        "reason": "The brief says nothing about moving the hem.",
+        "reason": "Nothing in the brief moves the hem.",
         "source": "default"
       },
       {
         "name": "bust_ease_mm",
         "value": 50.0,
-        "reason": "Close to the body through the bust means fitted bust ease.",
+        "reason": "Fitted and close to the body through the bust.",
         "source": "text"
       },
       {
         "name": "waist_ease_mm",
         "value": 45.0,
-        "reason": "Close to the body through the waist means fitted waist ease.",
+        "reason": "Fitted and close to the body through the waist.",
         "source": "text"
       },
       {
         "name": "hip_ease_mm",
-        "value": 60.0,
-        "reason": "The brief gives no hem fit, so the default hip ease is kept.",
-        "source": "default"
+        "value": 40.0,
+        "reason": "Fitted overall, so hip ease is kept in the fitted range.",
+        "source": "text"
       },
       {
         "name": "sleeve_len_mm",
         "value": 450.0,
-        "reason": "Long sleeves to the wrist means full sleeve length.",
+        "reason": "Long sleeves to the wrist are full length.",
         "source": "text"
       },
       {
         "name": "neck_width_mm",
         "value": 65.0,
-        "reason": "The brief gives no neck width.",
+        "reason": "No wide or narrow neck is stated, so the table default is kept.",
         "source": "default"
       },
       {
         "name": "front_neck_drop_mm",
         "value": 160.0,
-        "reason": "A V-neck with no depth stated uses the V default of 160.",
-        "source": "default"
+        "reason": "V-neck uses the standard V depth.",
+        "source": "text"
       },
       {
         "name": "back_neck_drop_mm",
         "value": 20.0,
-        "reason": "The brief says nothing about the back neck.",
+        "reason": "Nothing in the brief changes the back neck depth.",
         "source": "default"
       }
     ],
@@ -85,11 +85,11 @@
   "attempts": 1,
   "usage": {
     "input_tokens": 1095,
-    "output_tokens": 631,
+    "output_tokens": 630,
     "cache_write_tokens": 0,
-    "cache_read_tokens": 3502
+    "cache_read_tokens": 3684
   },
-  "cost_usd": 0.00885,
-  "request_id": "req_011CidWrTg2XXFo8JYmsyqxW",
-  "digest": "7fd4ba81f24ae7f54391f6ba7cd795ca38e9f99e6ed57b00d79dbc1885504f7a"
+  "cost_usd": 0.008858,
+  "request_id": "req_011CidYtNbxodNVSjQ3iPF3h",
+  "digest": "f30a5c46ed05d7ab5774e7730198c7fa5967fe431063497dec98e25b67653b7b"
 }

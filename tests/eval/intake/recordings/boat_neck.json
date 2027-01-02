@@ -1,0 +1,91 @@
+{
+  "result": {
+    "name": "Breton Boat-Neck Top",
+    "description": "A relaxed boat-neck top in a navy and white Breton stripe. It has three-quarter sleeves and ends at the hip.",
+    "garment_type": "top",
+    "neckline": "boat",
+    "choices": [
+      {
+        "name": "body_length_mm",
+        "value": 620.0,
+        "reason": "The brief asks for hip length, about 620 mm.",
+        "source": "text"
+      },
+      {
+        "name": "hem_delta_mm",
+        "value": 0.0,
+        "reason": "The brief says nothing about moving the hem.",
+        "source": "default"
+      },
+      {
+        "name": "bust_ease_mm",
+        "value": 155.0,
+        "reason": "The brief says relaxed, so bust ease is 140-170.",
+        "source": "text"
+      },
+      {
+        "name": "waist_ease_mm",
+        "value": 205.0,
+        "reason": "The brief says relaxed, so waist ease is 180-230.",
+        "source": "text"
+      },
+      {
+        "name": "hip_ease_mm",
+        "value": 120.0,
+        "reason": "The brief says relaxed, so hip ease is 100-140.",
+        "source": "text"
+      },
+      {
+        "name": "sleeve_len_mm",
+        "value": 330.0,
+        "reason": "The brief asks for three-quarter sleeves.",
+        "source": "text"
+      },
+      {
+        "name": "neck_width_mm",
+        "value": 115.0,
+        "reason": "A boat neck is wide, 50 above the table default.",
+        "source": "text"
+      },
+      {
+        "name": "front_neck_drop_mm",
+        "value": 35.0,
+        "reason": "A boat neck is shallow at the front.",
+        "source": "text"
+      },
+      {
+        "name": "back_neck_drop_mm",
+        "value": 20.0,
+        "reason": "A boat neck has a back drop of 20.",
+        "source": "text"
+      }
+    ],
+    "colors": [
+      {
+        "id": "c1",
+        "role": "main",
+        "name": "navy"
+      },
+      {
+        "id": "c2",
+        "role": "accent",
+        "name": "white"
+      }
+    ],
+    "materials": [],
+    "unsupported": []
+  },
+  "requested_model": "claude-sonnet-5-5",
+  "served_model": "claude-sonnet-5-5",
+  "fallback_used": false,
+  "attempts": 1,
+  "usage": {
+    "input_tokens": 1070,
+    "output_tokens": 572,
+    "cache_write_tokens": 0,
+    "cache_read_tokens": 3684
+  },
+  "cost_usd": 0.008228,
+  "request_id": "req_011CidYuoxEWpRWkzJ3NPdoB",
+  "digest": "d36f497c4a527ce22ec0fbda4a9b40e02991c49d7ed00e84be6e2e82d8ccecf3"
+}

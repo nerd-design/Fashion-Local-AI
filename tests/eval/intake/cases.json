@@ -453,6 +453,79 @@
     "hip",
     "elbow"
    ]
+  },
+  {
+   "id": "square_neck",
+   "brief": "briefs/square_neck.json",
+   "neckline": "square",
+   "params": {
+    "body_length_mm": [
+     580,
+     690
+    ],
+    "bust_ease_mm": [
+     30,
+     70
+    ],
+    "sleeve_len_mm": [
+     140,
+     220
+    ],
+    "front_neck_drop_mm": [
+     90,
+     130
+    ],
+    "neck_width_mm": [
+     75,
+     90
+    ]
+   },
+   "flag": [],
+   "no_flag": [
+    "square",
+    "fitted",
+    "close"
+   ]
+  },
+  {
+   "id": "boat_neck",
+   "brief": "briefs/boat_neck.json",
+   "neckline": "boat",
+   "params": {
+    "body_length_mm": [
+     580,
+     690
+    ],
+    "bust_ease_mm": [
+     130,
+     180
+    ],
+    "waist_ease_mm": [
+     160,
+     260
+    ],
+    "hip_ease_mm": [
+     90,
+     160
+    ],
+    "sleeve_len_mm": [
+     300,
+     380
+    ],
+    "front_neck_drop_mm": [
+     20,
+     50
+    ],
+    "neck_width_mm": [
+     105,
+     125
+    ]
+   },
+   "flag": [],
+   "no_flag": [
+    "boat",
+    "relax"
+   ]
   }
  ]
 }

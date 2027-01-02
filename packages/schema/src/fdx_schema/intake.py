@@ -98,7 +98,7 @@ class IntakeResult(StrictModel):
     name: str = Field(description="Short design name")
     description: str = Field(description="Two or three sentences about the design")
     garment_type: GarmentType
-    neckline: Neckline = Field(description="Neckline shape of the block: round or v")
+    neckline: Neckline = Field(description="Neckline shape of the block: round, v, square or boat")
     choices: list[ParameterChoice] = Field(description="One entry per parameter in the table")
     colors: list[ColorChoice] = Field(description="One entry per colour in the colour list")
     materials: list[MaterialFacts]

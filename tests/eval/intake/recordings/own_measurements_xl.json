@@ -1,44 +1,44 @@
 {
   "result": {
     "name": "Regular Hip-Length Top",
-    "description": "A regular-fit top drafted to the size XL measurements. It reaches the hip and has elbow-length sleeves with a round neckline in brick.",
+    "description": "A regular-fit top with a round neckline, cut to hip length with elbow-length sleeves. Drafted to the size XL measurements with standard ease.",
     "garment_type": "top",
     "neckline": "round",
     "choices": [
       {
         "name": "body_length_mm",
-        "value": 630.0,
-        "reason": "Brief asks for hip length, which is about the size default.",
+        "value": 650.0,
+        "reason": "Hip length requested; about 620 at M, scaled up for size XL.",
         "source": "text"
       },
       {
         "name": "hem_delta_mm",
         "value": 0.0,
-        "reason": "Brief says nothing about moving the hem.",
+        "reason": "Nothing in the brief moves the hem.",
         "source": "default"
       },
       {
         "name": "bust_ease_mm",
         "value": 100.0,
-        "reason": "Regular fit uses the default bust ease.",
+        "reason": "Regular fit stated, so default bust ease.",
         "source": "text"
       },
       {
         "name": "waist_ease_mm",
         "value": 100.0,
-        "reason": "Regular fit uses the default waist ease.",
+        "reason": "Regular fit stated, so default waist ease.",
         "source": "text"
       },
       {
         "name": "hip_ease_mm",
         "value": 60.0,
-        "reason": "Regular fit uses the default hip ease.",
+        "reason": "Regular fit stated, so default hip ease.",
         "source": "text"
       },
       {
         "name": "sleeve_len_mm",
-        "value": 270.0,
-        "reason": "Elbow-length sleeves, scaled up from 250 for the XL size.",
+        "value": 260.0,
+        "reason": "Elbow-length sleeves requested; about 250 at M, scaled up for XL.",
         "source": "text"
       },
       {
@@ -50,13 +50,13 @@
       {
         "name": "front_neck_drop_mm",
         "value": 80.0,
-        "reason": "No neckline mentioned, so the default round neck.",
+        "reason": "No neckline stated, so default round neck.",
         "source": "default"
       },
       {
         "name": "back_neck_drop_mm",
         "value": 20.0,
-        "reason": "No back neckline mentioned.",
+        "reason": "No neckline stated, so default back neck depth.",
         "source": "default"
       }
     ],
@@ -76,11 +76,11 @@
   "attempts": 1,
   "usage": {
     "input_tokens": 1006,
-    "output_tokens": 776,
+    "output_tokens": 554,
     "cache_write_tokens": 0,
-    "cache_read_tokens": 3502
+    "cache_read_tokens": 3684
   },
-  "cost_usd": 0.010122,
-  "request_id": "req_011CidWsJFWowk4cXFZqfodU",
-  "digest": "7f9d65f7bed9f822893ec6ad5a3dcb3ec25e356c4b13192e9e51055abe13621f"
+  "cost_usd": 0.00792,
+  "request_id": "req_011CidYuFGy2w7cEeJ87XoFs",
+  "digest": "f6df228b1c4915ad3ed4025e9bc868222e15b334eab706e35da2712348e69346"
 }

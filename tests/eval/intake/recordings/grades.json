@@ -12,5 +12,7 @@
   "v_neck": true,
   "scoop": true,
   "oversized": true,
-  "own_measurements_xl": true
+  "own_measurements_xl": true,
+  "square_neck": true,
+  "boat_neck": true
 }

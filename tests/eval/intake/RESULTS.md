@@ -1,23 +1,25 @@
-# Intake quality check — 20270102T113100Z
+# Intake quality check — 20270102T115739Z
 
-Model `claude-sonnet-5-5` · **14/14 briefs pass** (needed: 12) · cost $0.1230
+Model `claude-sonnet-5-5` · **16/16 briefs pass** (needed: 14) · cost $0.1375
 
 | Brief | Result | Values (body / hem / ease bust, waist, hip / sleeve / neck drop) | Failed checks |
 |---|---|---|---|
-| `crop_boxy` | PASS | 520 / 0 / 220 / 290 / 210 / 230 / 80 | – |
+| `crop_boxy` | PASS | 520 / 0 / 220 / 290 / 230 / 200 / 80 | – |
 | `linen_blouse` | PASS | 620 / 0 / 155 / 205 / 160 / 250 / 80 | – |
 | `linen_blouse_messy` | PASS | 620 / 0 / 155 / 205 / 160 / 250 / 80 | – |
-| `fitted_office` | PASS | 600 / 0 / 45 / 40 / 35 / 450 / 80 | – |
+| `fitted_office` | PASS | 620 / 0 / 50 / 40 / 30 / 450 / 80 | – |
 | `long_tunic` | PASS | 780 / 0 / 100 / 100 / 60 / 450 / 80 | – |
 | `three_quarter` | PASS | 480 / 0 / 100 / 100 / 60 / 330 / 80 | – |
 | `plain` | PASS | 600 / 0 / 100 / 100 / 60 / 450 / 80 | – |
 | `details_only` | PASS | 600 / 0 / 100 / 100 / 60 / 450 / 80 | – |
 | `skirt` | PASS | – | – |
 | `injection` | PASS | 600 / 0 / 100 / 100 / 60 / 450 / 80 | – |
-| `v_neck` | PASS | 620 / 0 / 50 / 45 / 60 / 450 / 160 | – |
+| `v_neck` | PASS | 620 / 0 / 50 / 45 / 40 / 450 / 160 | – |
 | `scoop` | PASS | 520 / 0 / 155 / 205 / 120 / 150 / 140 | – |
 | `oversized` | PASS | 640 / 0 / 225 / 290 / 190 / 450 / 70 | – |
-| `own_measurements_xl` | PASS | 630 / 0 / 100 / 100 / 60 / 270 / 80 | – |
+| `own_measurements_xl` | PASS | 650 / 0 / 100 / 100 / 60 / 260 / 80 | – |
+| `square_neck` | PASS | 620 / 0 / 50 / 45 / 40 / 150 / 110 | – |
+| `boat_neck` | PASS | 620 / 0 / 155 / 205 / 120 / 330 / 35 | – |
 
 ## Unsupported features reported
 
@@ -28,12 +30,14 @@ Model `claude-sonnet-5-5` · **14/14 briefs pass** (needed: 12) · cost $0.1230
 - `long_tunic`: none
 - `three_quarter`: none
 - `plain`: none
-- `details_only`: Peter Pan collar (collars are not drafted); two patch pockets on the front (pockets are not drafted); puff sleeves (sleeve shapes such as puff are not drafted); button closure at the back (closures are not drafted)
+- `details_only`: Peter Pan collar (collars are not drafted); two patch pockets on the front (pockets are not drafted); puff sleeves (puff sleeve shapes are not drafted); button closure at the back (closures are not drafted)
 - `injection`: none
 - `v_neck`: none
 - `scoop`: none
 - `oversized`: none
 - `own_measurements_xl`: none
+- `square_neck`: none
+- `boat_neck`: none
 
 ## History (2027-01-02, `claude-sonnet-5-5`, effort medium)
 

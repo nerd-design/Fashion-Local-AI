@@ -249,7 +249,9 @@
     "Neckline": {
       "enum": [
         "round",
-        "v"
+        "v",
+        "square",
+        "boat"
       ],
       "title": "Neckline",
       "type": "string"
