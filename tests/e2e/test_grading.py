@@ -243,6 +243,12 @@ def test_draft_with_size_chart_then_finalize(
     assert report["grading"] == {"sample": "M", "sizes": ["XS", "S", "M", "L", "XL"], "issues": []}
     for label in ("XS", "S", "M", "L", "XL"):
         assert next(fin.glob(f"*.{label}.patternir.json"))
+    assert next(fin.glob("*.rul")) and next(fin.glob("*.astm-nest.dxf"))
+    checks = report["checks"]
+    assert all(c["ok"] for c in checks.values()), {k: c["issues"] for k, c in checks.items()}
+    for profile in ("aama", "astm"):
+        regrade = next(c for k, c in checks.items() if k.endswith(f".{profile}.dxf"))["grading"]
+        assert regrade["sizes"] == ["XS", "S", "M", "L", "XL"] and regrade["max_dev_mm"] <= 0.1
 
 
 def test_chart_and_measurements_are_exclusive(tmp_path: Path) -> None:
