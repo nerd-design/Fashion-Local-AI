@@ -96,7 +96,7 @@ available, so they test our reader, not CAD compatibility. A real CAD import sta
 | File | Content |
 |---|---|
 | `<stem>.aama.dxf`, `<stem>.astm.dxf` | Sample pieces plus grade points: every cut-line and sew-line vertex (layer 2 at a corner or segment joint, else 3) and every internal-line vertex, each with `# n` on layer 5; notches have `# n` on layer 4 at the cut-line end; drill points have `# n` on layer 5. One layer 5 reference line per piece, horizontal. File text adds `Grade Rule Table: <stem>`. |
-| `<stem>.rul` | The rule table: metric, 2 decimals, rule 1 is all zeros, equal rules share a number. |
+| `<stem>.rul` | The rule table: metric, 2 decimals, rule 1 is all zeros, equal rules share a number. A curve point (layer 3) also takes an existing rule within 0.05 mm in every size. |
 | `<stem>.astm-nest.dxf` | ASTM graded nest: block `<piece>_<size>` per size with `Size Name:`; only the sample block has notches. |
 
 How vertices match across sizes:

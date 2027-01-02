@@ -35,6 +35,7 @@ PAIRS_PER_LINE = 4
 L_TURN, L_CURVE, L_RULE = "2", "3", "5"
 GRADE_LAYERS = A.GRADE_LAYERS
 SAME_XY_MM = 1e-4
+SHARE_MM = 0.05  # curve points share a rule this close; + 0.05 flattening = the 0.1 mm limit
 RULE_TEXT = re.compile(r"^#\s*(\d+)")
 
 
@@ -235,11 +236,18 @@ def grade_table(
     rules: dict[tuple[G.Pt, ...], int] = {_key([(0.0, 0.0)] * len(sizes)): 1}
     pieces: dict[str, GradedPiece] = {}
 
-    def rule(positions: Sequence[G.Pt]) -> int:
+    def rule(positions: Sequence[G.Pt], share: bool = False) -> int:
         base = positions[sizes.index(ref)]
-        return rules.setdefault(
-            _key([(p[0] - base[0], p[1] - base[1]) for p in positions]), len(rules) + 1
-        )
+        key = _key([(p[0] - base[0], p[1] - base[1]) for p in positions])
+        if key in rules:
+            return rules[key]
+        if share:
+            # A curve point may take a rule that is off by at most SHARE_MM in every size.
+            for other, rid in rules.items():
+                if all(G.dist(a, b) <= SHARE_MM for a, b in zip(key, other, strict=True)):
+                    return rid
+        rules[key] = len(rules) + 1
+        return rules[key]
 
     for p in sample.pieces:
         per = {s: next((q for q in graded[s].pieces if q.name == p.name), None) for s in sizes}
@@ -282,7 +290,8 @@ def grade_table(
         for ring, joints in [(cut, cut_j)] + ([(sew, sew_j)] if p.cut_line else []):
             for i in range(len(ring[0])):
                 layer = L_TURN if i in joints else L_CURVE
-                gp.points.append(GradePoint(ring[k][i], rule([r[i] for r in ring]), layer))
+                rid = rule([r[i] for r in ring], share=layer == L_CURVE)
+                gp.points.append(GradePoint(ring[k][i], rid, layer))
         for j in range(len(notches[ref])):
             gp.points.append(
                 GradePoint(
