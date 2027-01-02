@@ -14,7 +14,15 @@ from typing import Annotated, Literal
 from pydantic import AnyUrl, Field, model_validator
 
 from ._base import HexColor, NonNegativeMm, PositiveMm, StrictModel
-from .garmentspec import ColorRole, GarmentType, ImageRole, MeasurementName, Neckline
+from .garmentspec import (
+    ColorRole,
+    GarmentType,
+    ImageRole,
+    MeasurementName,
+    Neckline,
+    Size,
+    check_chart,
+)
 
 DESIGNBRIEF_VERSION = "designbrief/0.1"
 MAX_BRIEF_IMAGES = 8
@@ -52,8 +60,23 @@ class DesignBrief(StrictModel):
     measurements: dict[MeasurementName, PositiveMm] = Field(
         default_factory=dict, description="Overrides the size table; never guessed by the model"
     )
+    size_chart: list[Size] = Field(
+        default_factory=list,
+        description="Size run for grading, small to large; ``size`` names the sample. Replaces "
+        "the size table and ``measurements``; never guessed by the model",
+    )
     garment_type: GarmentType | None = Field(default=None, description="None: the model decides")
     seam_allowance_mm: Annotated[NonNegativeMm, Field(le=50)] = 10.0
+
+    @model_validator(mode="after")
+    def _check_chart(self) -> DesignBrief:
+        if self.size_chart:
+            if self.measurements:
+                raise ValueError("give either measurements or a size chart, not both")
+            check_chart(self.size_chart)
+            if self.size not in [s.label for s in self.size_chart]:
+                raise ValueError(f"sample size {self.size!r} is not in the size chart")
+        return self
 
     @model_validator(mode="after")
     def _unique_colors(self) -> DesignBrief:

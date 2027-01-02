@@ -91,6 +91,8 @@ def _unsupported_garment(g: GarmentType) -> str:
 
 
 def size_measurements(brief: DesignBrief) -> dict[MeasurementName, float]:
+    if brief.size_chart:  # the designer's own table: nothing from the size table
+        return dict(next(s for s in brief.size_chart if s.label == brief.size).measurements)
     base = SIZE_TABLE.get(brief.size.upper())
     if base is None and not brief.measurements:
         raise IntakeError(
@@ -108,6 +110,7 @@ def base_spec(brief: DesignBrief, design_id: str | None = None) -> GarmentSpec:
         name="Draft",
         garment_type=brief.garment_type or GarmentType.BODICE,
         size=Size(label=brief.size, measurements=size_measurements(brief)),
+        size_chart=brief.size_chart,
         seam_allowance_mm=brief.seam_allowance_mm,
     )
 
@@ -280,6 +283,7 @@ def build_spec(
             for img in images
         ],
         style=Style(neckline=result.neckline),
+        size_chart=brief.size_chart,
         seam_allowance_mm=brief.seam_allowance_mm,
     )
     return IntakeBuild(spec, values, choices, out_colors, list(result.unsupported), notes)

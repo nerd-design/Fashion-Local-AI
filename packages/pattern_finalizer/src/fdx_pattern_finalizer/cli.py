@@ -12,6 +12,7 @@ from fdx_roundtrip.store import DraftNotFound, LocalDraftStore
 from fdx_roundtrip.svg_io import write_svg
 
 from .finalize import PROFILES, finalize
+from .grade import GradeError, grade_rules, with_grading
 from .poc import REPO_ROOT, SLUG, default_out_dir, run_poc
 from .reshape import ReshapeError, apply_parameters
 
@@ -56,8 +57,10 @@ def run_finalize(
     )
     r = result.report
     print(f"{result.status.upper()}  {path.name}  (reference: {r.get('reference', 'none')})")
-    for issue in r.get("validation", []):
+    for issue in r.get("validation", []) + r.get("grading", {}).get("issues", []):
         print(f"  {issue['level']}: {issue['message']}")
+    if "grading" in r:
+        print(f"  graded: {', '.join(r['grading']['sizes'])} (sample {r['grading']['sample']})")
     if "error" in r:
         print(f"  error: {r['error']}")
     for name, chk in r.get("checks", {}).items():
@@ -80,7 +83,9 @@ def reshape(design_id: str, values: dict[str, float], out: Path | None) -> int:
     current = {p.name: p.value for p in draft.ir.parameters}
     try:
         ir = apply_parameters(draft.base, current | values)
-    except ReshapeError as e:
+        if draft.spec is not None and draft.spec.size_chart:  # the grade follows the new values
+            ir = with_grading(ir, grade_rules(draft.spec, current | values)[0])
+    except (ReshapeError, GradeError) as e:
         print(f"error: {e}", file=sys.stderr)
         return 1
     store.save_reshaped(ir)
@@ -115,6 +120,7 @@ def run_draft_cmd(args: argparse.Namespace) -> int:
         brief_from_data,
         normalize_brief,
         read_brief_data,
+        read_size_chart,
     )
 
     from .draft import run_draft
@@ -136,6 +142,8 @@ def run_draft_cmd(args: argparse.Namespace) -> int:
             data["size"] = args.size
         if args.garment:
             data["garment_type"] = args.garment
+        if args.size_chart:
+            data["size_chart"] = read_size_chart(args.size_chart)
         data["colors"] = [*data.get("colors", []), *(_color(c) for c in args.color)]
         data["materials"] = [*data.get("materials", []), *({"name": m} for m in args.material)]
         data["images"] = [
@@ -192,6 +200,9 @@ def main(argv: list[str] | None = None) -> int:
     dr.add_argument("--material", action="append", default=[], help="material name")
     dr.add_argument("--size", help="size label (XS, S, M, L, XL)")
     dr.add_argument("--garment", help="garment type (bodice, top)")
+    dr.add_argument(
+        "--size-chart", type=Path, help="CSV: size column + one column per measurement (mm)"
+    )
     dr.add_argument("--replay", type=Path, help="use a recorded answer; no API call")
     dr.add_argument("--record", type=Path, help="save the answer for later --replay")
     dr.add_argument("--model", help="Claude model id (default: $FDX_INTAKE_MODEL or Sonnet 5.5)")

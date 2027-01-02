@@ -102,3 +102,26 @@ def load_brief(
         if str(e).startswith("brief "):
             raise
         raise IntakeError(f"brief {path}: {e}") from e
+
+
+def read_size_chart(path: Path) -> list[dict[str, Any]]:
+    """A size chart CSV: a ``size`` column, then one column per measurement name, in mm; one
+    row per size, small to large. Returns rows in the brief's ``size_chart`` form."""
+    import csv
+
+    try:
+        with path.open(newline="") as f:
+            rows = list(csv.DictReader(f))
+    except OSError as e:
+        raise IntakeError(f"size chart {path}: cannot read ({e.strerror})") from e
+    out = []
+    for i, row in enumerate(rows, start=2):
+        label = (row.pop("size", None) or "").strip()
+        if not label:
+            raise IntakeError(f"size chart {path}: line {i} has no size label")
+        try:
+            values = {k.strip(): float(v) for k, v in row.items() if k and v and v.strip()}
+        except ValueError as e:
+            raise IntakeError(f"size chart {path}: line {i}: {e}") from e
+        out.append({"label": label, "measurements": values})
+    return out

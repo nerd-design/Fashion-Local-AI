@@ -28,6 +28,7 @@ from fdx_schema import GarmentSpec, PatternIR
 from fdx_schema import rtvc as C
 from fdx_schema.design_id import find_design_ids
 
+from .grade import check_sizes
 from .validate import errors, validate
 
 PROFILES = ("aama", "astm")
@@ -126,7 +127,14 @@ def finalize(
                 "message": "no reference draft: seams and notch kinds are not checked",
             }
         )
-    if errors(issues):
+    graded, grade_issues = check_sizes(ir)
+    if ir.grading is not None:
+        report["grading"] = {
+            "sample": ir.grading.sample,
+            "sizes": ir.grading.labels(),
+            "issues": [i.to_dict() for i in grade_issues],
+        }
+    if errors(issues) or errors(grade_issues):
         return done("rejected", False)
 
     stem = f"{ir.design_id}__{_slug(file_name)}"
@@ -145,6 +153,8 @@ def finalize(
     files[f"{stem}.ai"] = pdf
     checks[f"{stem}.ai"] = check_pdf(pdf, ir)
     files[f"{stem}.patternir.json"] = (ir.model_dump_json(indent=2) + "\n").encode()
+    for label, g in graded.items():
+        files[f"{stem}.{label}.patternir.json"] = (g.model_dump_json(indent=2) + "\n").encode()
 
     out.mkdir(parents=True, exist_ok=True)
     for name, content in files.items():
