@@ -4,7 +4,8 @@ from __future__ import annotations
 
 import re
 import xml.etree.ElementTree as ET
-from collections.abc import Iterator
+from collections.abc import Iterator, Mapping, Sequence
+from dataclasses import dataclass, field
 from typing import Any
 
 from fdx_schema import CubicSeg, PatternIR, Piece
@@ -17,7 +18,7 @@ from svgelements import Arc, Close, CubicBezier, Line, Matrix, Move, Path, Quadr
 from . import geom as G
 from .colors import parse_css_color
 from .layout import arrowheads, cut_or_outline, frame, notch_segment
-from .names import parse_name
+from .names import normalize, parse_name
 from .recover import IngestResult, RawItem, SourceInfo, recover
 
 SVG = "http://www.w3.org/2000/svg"
@@ -32,6 +33,24 @@ for _p, _u in NAMESPACES.items():
 
 FONT = "Helvetica, Arial, sans-serif"
 DRILL_RADIUS_MM = 1.5
+DESIGN_LAYER = "DESIGN"  # colour only; the reader ignores this group
+PIECE_FILL_OPACITY = 0.4  # keeps CUT/SEW lines and labels readable on dark fills
+
+
+@dataclass(frozen=True)
+class Swatch:
+    id: str
+    hex: str  # exact, written as given
+    label: str
+
+
+@dataclass(frozen=True)
+class DesignFills:
+    """Exact design colours for the draft SVG: ``<pattern>`` tiles, piece fills, legend."""
+
+    swatches: Sequence[Swatch]
+    piece_fill: Mapping[str, str] = field(default_factory=dict)  # piece -> swatch id
+    tile_mm: float = 10.0
 
 
 def fmt(v: float) -> str:
@@ -42,10 +61,16 @@ def fmt(v: float) -> str:
 # ---------------------------------------------------------------- writer
 
 
+_LEGEND_MM = 16.0
+_LEGEND_WIDTH_MM = 110.0
+
+
 class _Writer:
-    def __init__(self, ir: PatternIR) -> None:
+    def __init__(self, ir: PatternIR, design: DesignFills | None = None) -> None:
         self.ir = ir
+        self.design = design
         self.x0, self.y0, self.x1, self.y1 = frame(ir)
+        self.width = self.x1 - self.x0 + (_LEGEND_WIDTH_MM if design else 0.0)
 
     def xy(self, p: G.Pt) -> str:
         return f"{fmt(p[0] - self.x0)},{fmt(self.y1 - p[1])}"
@@ -103,7 +128,7 @@ class _Writer:
 
     def build(self) -> bytes:
         ir = self.ir
-        w, h = self.x1 - self.x0, self.y1 - self.y0
+        w, h = self.width, self.y1 - self.y0
         root = ET.Element(
             f"{{{SVG}}}svg",
             {
@@ -122,6 +147,8 @@ class _Writer:
             {f"{{{RTVC}}}designId": ir.design_id, f"{{{RTVC}}}contractVersion": C.CONTRACT_VERSION},
         )
 
+        if self.design:
+            self.design_layer(root, self.design)
         style = C.LAYER_STYLES
         ox, oy = C.CALIBRATION_ORIGIN_MM
         side = C.CALIBRATION_SIDE_MM
@@ -179,9 +206,61 @@ class _Writer:
         ET.indent(root)
         return ET.tostring(root, encoding="utf-8", xml_declaration=True)
 
+    def design_layer(self, root: ET.Element, design: DesignFills) -> None:
+        """Below the pattern lines, so Affinity shows filled pieces under CUT and SEW."""
+        defs = ET.SubElement(root, f"{{{SVG}}}defs")
+        fills: dict[str, str] = {}
+        t = fmt(design.tile_mm)
+        for sw in design.swatches:
+            pid = f"{DESIGN_LAYER}-{sw.id}"
+            pat = ET.SubElement(
+                defs,
+                f"{{{SVG}}}pattern",
+                {"id": pid, "patternUnits": "userSpaceOnUse", "width": t, "height": t},
+            )
+            ET.SubElement(
+                pat, f"{{{SVG}}}rect", {"width": t, "height": t, "fill": sw.hex, "stroke": "none"}
+            )
+            fills[sw.id] = f"url(#{pid}) {sw.hex}"  # plain hex when patterns are not supported
+        g = self.layer(root, DESIGN_LAYER)
+        for piece in self.ir.pieces:
+            if (sid := design.piece_fill.get(piece.name)) in fills:
+                attrs = {
+                    "d": self.contour_d(piece, "cut"),
+                    "fill": fills[sid],
+                    "fill-opacity": fmt(PIECE_FILL_OPACITY),
+                    "stroke": "none",
+                }
+                ET.SubElement(g, f"{{{SVG}}}path", {**attrs, "id": f"{DESIGN_LAYER}{piece.name}"})
+        x = self.x1 - self.x0 + 5.0
+        top = self.y1 - self.y0  # SVG y of the frame top is 0; list from the top
+        for i, sw in enumerate(design.swatches):
+            y = 10.0 + i * (_LEGEND_MM + 6.0)
+            if y + _LEGEND_MM > top:
+                break
+            side = fmt(_LEGEND_MM)
+            attrs = {"x": fmt(x), "y": fmt(y), "width": side, "height": side}
+            ET.SubElement(
+                g,
+                f"{{{SVG}}}rect",
+                {**attrs, "fill": fills[sw.id], "stroke": "#808080", "stroke-width": "0.2"},
+            )
+            el = ET.SubElement(
+                g,
+                f"{{{SVG}}}text",
+                {
+                    "x": fmt(x + _LEGEND_MM + 4.0),
+                    "y": fmt(y + _LEGEND_MM / 2 + 1.5),
+                    "font-family": FONT,
+                    "font-size": "4",
+                    "fill": "#000000",
+                },
+            )
+            el.text = f"{sw.label} {sw.hex}"
 
-def write_svg(ir: PatternIR) -> bytes:
-    return _Writer(ir).build()
+
+def write_svg(ir: PatternIR, design: DesignFills | None = None) -> bytes:
+    return _Writer(ir, design).build()
 
 
 # ---------------------------------------------------------------- reader
@@ -207,6 +286,7 @@ _SKIP = {
     "mask",
     "namedview",
     "script",
+    "pattern",
 }
 _NUM = re.compile(r"[+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?")
 
@@ -368,6 +448,12 @@ def extract_svg(data: bytes, file_name: str) -> tuple[list[RawItem], SourceInfo]
     ) -> None:
         tag = _local(el.tag)
         if tag in _SKIP:
+            return
+        if tag == "g" and any(
+            parse_name(el.get(k)).layer is None
+            and normalize(el.get(k) or "").startswith(DESIGN_LAYER)
+            for k in (f"{{{AFFINITY}}}id", f"{{{SERIF}}}id", f"{{{INK}}}label", "id")
+        ):
             return
         ctm = G.compose(ctm, _matrix(el.get("transform")))
         for key in (f"{{{AFFINITY}}}id", f"{{{SERIF}}}id", f"{{{INK}}}label", "id"):

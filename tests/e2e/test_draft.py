@@ -4,13 +4,16 @@ from __future__ import annotations
 
 import json
 import shutil
+import xml.etree.ElementTree as ET
 from pathlib import Path
 
 import pytest
+from ezdxf.filemanagement import readfile
 from fdx_intake import IntakeRequest, IntakeResponse, extract_colors, prepare_image
 from fdx_pattern_finalizer.cli import main
 from fdx_roundtrip.colors import delta_e2000, hex_to_rgb
 from fdx_roundtrip.store import LocalDraftStore
+from fdx_roundtrip.svg_io import read_svg, write_svg
 from fdx_schema import GarmentSpec, ImageRole, MeasurementName
 from PIL import Image
 
@@ -72,6 +75,31 @@ def test_draft_then_finalize(brief: Path, home: LocalDraftStore, tmp_path: Path)
     assert 'fill="#1F3A5F"' in palette and 'fill="#F4E9D8"' in palette
     assert spec.materials[0].color_ref == "navy" and spec.materials[0].weight_gsm == 110
     assert "boxy" in (out / "intake-report.md").read_text()
+
+    svg_bytes = next(out.glob("*__bodice.svg")).read_bytes()
+    root = ET.fromstring(svg_bytes)
+    ns = {"s": "http://www.w3.org/2000/svg"}
+    tiles = {
+        p.get("id"): p.find("s:rect", ns).get("fill")  # type: ignore[union-attr]
+        for p in root.iterfind(".//s:defs/s:pattern", ns)
+    }
+    assert tiles == {"DESIGN-c1": "#1F3A5F", "DESIGN-c2": "#F4E9D8"}
+    design = root.find("s:g[@id='DESIGN']", ns)
+    assert design is not None
+    fills = {p.get("id"): p.get("fill") for p in design.iterfind("s:path", ns)}
+    assert fills == {f"DESIGN{p.name}": "url(#DESIGN-c1) #1F3A5F" for p in draft.ir.pieces}
+    assert {p.get("fill-opacity") for p in design.iterfind("s:path", ns)} == {"0.4"}
+    legend = [t.text or "" for t in design.iterfind("s:text", ns)]
+    assert legend == ["navy · main #1F3A5F", "ecru · lining #F4E9D8"]
+    # the colour layer is ignored on re-import: same pattern, no new warnings
+    back = read_svg(svg_bytes, "draft.svg", draft.ir)
+    plain = read_svg(write_svg(draft.ir), "plain.svg", draft.ir)
+    assert back.report.warnings == plain.report.warnings
+    assert back.report.layer_counts == plain.report.layer_counts
+    assert back.ir.pieces == plain.ir.pieces
+
+    doc = readfile(next(out.glob("*__bodice.dxf")))
+    assert doc.audit().errors == []
 
     for ext in ("svg", "dxf"):
         src = next(out.glob(f"*__bodice.{ext}"))
