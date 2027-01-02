@@ -46,6 +46,10 @@ SIZE_TABLE: dict[str, dict[MeasurementName, float]] = {
         M.BACK_LENGTH: 420.0 + 10.0 * step,
         M.SHOULDER: 125.0 + 5.0 * step,
         M.SLEEVE_LENGTH: 450.0 + 10.0 * step,
+        M.HIGH_BUST: 850.0 + 40.0 * step,
+        M.NECK: 360.0 + 10.0 * step,
+        M.BICEP: 290.0 + 10.0 * step,
+        M.WRIST: 160.0 + 5.0 * step,
     }
     for label, step in (("XS", -2), ("S", -1), ("M", 0), ("L", 1), ("XL", 2))
 }
