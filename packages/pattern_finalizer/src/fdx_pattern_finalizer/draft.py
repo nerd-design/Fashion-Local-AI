@@ -22,11 +22,11 @@ from fdx_intake import (
     build_spec,
     intake_colors,
 )
-from fdx_roundtrip import bodice_from_spec
+from fdx_roundtrip import BlockError, block_from_spec
 from fdx_roundtrip.dxf_io import write_dxf
 from fdx_roundtrip.store import DraftStore
 from fdx_roundtrip.svg_io import DesignFills, Swatch, write_svg
-from fdx_schema import ColorRole, DesignBrief, PatternIR
+from fdx_schema import ColorRole, DesignBrief, GarmentSpec, PatternIR, Style
 
 from .poc import file_name
 from .reshape import ReshapeError, apply_parameters
@@ -52,7 +52,7 @@ def run_draft(
 ) -> DraftResult:
     """``input_notes``: corrections made to the brief input (see ``normalize_brief``)."""
     spec0 = base_spec(brief)
-    draft0 = bodice_from_spec(spec0)
+    draft0 = _block(spec0)
     colors, shares = intake_colors(brief, images)
     request = build_request(brief, images, colors, draft0.parameters)
     response = model.run(request)
@@ -61,11 +61,13 @@ def run_draft(
         notes.append(
             Note("warning", "the replayed answer was recorded for a different brief or prompt")
         )
+    # The neckline changes parameter defaults and limits; values are checked against that block.
+    shaped = _block(spec0.model_copy(update={"style": Style(neckline=response.result.neckline)}))
     build = build_spec(
-        brief, response.result, colors, draft0.parameters, images, shares, spec0.design_id
+        brief, response.result, colors, shaped.parameters, images, shares, spec0.design_id
     )
     notes += build.notes
-    base = bodice_from_spec(build.spec)
+    base = _block(build.spec)
     try:
         ir = apply_parameters(base, build.values)
     except ReshapeError as e:
@@ -95,6 +97,13 @@ def run_draft(
         store.save(base, build.spec)
         store.save_reshaped(ir)
     return DraftResult(ir, build, response, notes, files)
+
+
+def _block(spec: GarmentSpec) -> PatternIR:
+    try:
+        return block_from_spec(spec)
+    except BlockError as e:
+        raise IntakeError(f"the measurements do not give a block: {e}") from e
 
 
 def design_fills(ir: PatternIR, build: IntakeBuild) -> DesignFills | None:

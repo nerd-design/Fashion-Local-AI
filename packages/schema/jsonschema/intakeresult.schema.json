@@ -137,6 +137,14 @@
       "title": "MaterialFacts",
       "type": "object"
     },
+    "Neckline": {
+      "enum": [
+        "round",
+        "v"
+      ],
+      "title": "Neckline",
+      "type": "string"
+    },
     "ParameterChoice": {
       "additionalProperties": false,
       "properties": {
@@ -207,8 +215,12 @@
       "title": "Name",
       "type": "string"
     },
+    "neckline": {
+      "$ref": "#/$defs/Neckline",
+      "description": "Neckline shape of the block: round or v"
+    },
     "unsupported": {
-      "description": "Features the brief asks for that the parameters cannot give, e.g. 'V-neck'",
+      "description": "Features the brief asks for that the block cannot give, e.g. 'a collar'",
       "items": {
         "type": "string"
       },
@@ -220,6 +232,7 @@
     "name",
     "description",
     "garment_type",
+    "neckline",
     "choices",
     "colors",
     "materials",

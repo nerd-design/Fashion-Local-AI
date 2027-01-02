@@ -114,7 +114,7 @@ def test_draft_then_finalize(brief: Path, home: LocalDraftStore, tmp_path: Path)
 
 def test_model_values_are_checked(brief: Path, home: LocalDraftStore, tmp_path: Path) -> None:
     choices = json.loads((FIX / "replay_basic.json").read_text())["result"]["choices"]
-    choices[0]["value"] = 900.0  # body_length_mm max is 800
+    choices[0]["value"] = 900.0  # body_length_mm max is 850
     choices = [c for c in choices if c["name"] != "sleeve_len_mm"]
     choices.append({"name": "neck_drop_mm", "value": 40, "reason": "V-neck", "source": "text"})
     colors = [
@@ -127,11 +127,11 @@ def test_model_values_are_checked(brief: Path, home: LocalDraftStore, tmp_path: 
 
     intake = _intake(out)
     notes = " | ".join(n["text"] for n in intake["notes"])
-    assert "clamped to 800" in notes and "neck_drop_mm" in notes and "c9" in notes
+    assert "clamped to 850" in notes and "neck_drop_mm" in notes and "c9" in notes
     assert "sleeve_len_mm: no value from the model; default 450" in notes
     assert "replayed answer was recorded for a different brief" not in notes
     values = {c["name"]: c["value"] for c in intake["choices"]}
-    assert values["body_length_mm"] == 800 and values["sleeve_len_mm"] == 450
+    assert values["body_length_mm"] == 850 and values["sleeve_len_mm"] == 450
     # the designer's role wins over the model's; c2 got no role, so it falls back to accent
     assert [(c["hex"], c["role"]) for c in intake["colors"]] == [
         ("#1F3A5F", "main"),
