@@ -28,6 +28,7 @@ from fdx_roundtrip.store import DraftStore
 from fdx_roundtrip.svg_io import DesignFills, Swatch, write_svg
 from fdx_schema import ColorRole, DesignBrief, GarmentSpec, PatternIR, Style
 
+from .grade import GradeError, check_sizes, grade_rules, with_grading
 from .poc import file_name
 from .reshape import ReshapeError, apply_parameters
 from .validate import errors, validate
@@ -74,6 +75,17 @@ def run_draft(
         raise IntakeError(f"the chosen values do not give a valid pattern: {e}") from e
     if bad := errors(validate(ir)):
         raise IntakeError("draft fails validation: " + "; ".join(i.message for i in bad))
+    if build.spec.size_chart:
+        try:
+            grading, warnings = grade_rules(build.spec, build.values)
+            ir = with_grading(ir, grading)
+        except GradeError as e:
+            raise IntakeError(f"the size chart cannot be graded: {e}") from e
+        notes += [Note("warning", f"size chart: {w}") for w in warnings]
+        _, issues = check_sizes(ir)
+        if bad := errors(issues):
+            raise IntakeError("graded sizes fail validation: " + "; ".join(i.message for i in bad))
+        notes.append(Note("info", f"graded sizes: {', '.join(grading.labels())}"))
 
     out.mkdir(parents=True, exist_ok=True)
     data = {

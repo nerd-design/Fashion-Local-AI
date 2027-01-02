@@ -17,6 +17,8 @@ from fdx_schema import (
     CalibrationResult,
     Contour,
     CubicSeg,
+    Girth,
+    Grading,
     GrainLine,
     InternalKind,
     InternalLine,
@@ -876,7 +878,9 @@ def recover(
         for i, p in enumerate(pieces):
             ref_piece = next((q for q in reference.pieces if q.name == p.name), None)
             if ref_piece is not None:
-                pieces[i], remap[p.name] = _anchor_nodes(p, ref_piece, reference.nodes(p.name))
+                pieces[i], remap[p.name] = _anchor_nodes(
+                    p, ref_piece, reference.grade_nodes(p.name)
+                )
     edges = {(p.name, e) for p in pieces for e in p.outline.edge_ids()}
     seams: list[Seam] = []
     parameters: list[Parameter] = []
@@ -900,12 +904,51 @@ def recover(
             for p in reference.parameters
             if all((m.piece, m.edge_id) in edges for m in p.moves)
         ]
+    girths: list[Girth] = []
+    grading: Grading | None = None
+    if reference:
+
+        def at(piece: str, edge_id: str, k: int) -> int:
+            return remap.get(piece, {}).get((edge_id, k), k)
+
+        girths = [
+            g.model_copy(
+                update={
+                    "refs": [
+                        r.model_copy(update={"at": at(r.piece, r.edge_id, r.at)}) for r in g.refs
+                    ]
+                }
+            )
+            for g in reference.girths
+            if all((r.piece, r.edge_id) in edges for r in g.refs)
+        ]
+        g0 = reference.grading
+        if g0 is not None and all((m.piece, m.edge_id) in edges for s in g0.sizes for m in s.moves):
+            grading = g0.model_copy(
+                update={
+                    "sizes": [
+                        s.model_copy(
+                            update={
+                                "moves": [
+                                    m.model_copy(update={"at": at(m.piece, m.edge_id, m.at)})
+                                    for m in s.moves
+                                ]
+                            }
+                        )
+                        for s in g0.sizes
+                    ]
+                }
+            )
+        elif g0 is not None:
+            warnings.append("the reference grade rules name edges this file lacks; not graded")
     try:
         ir = PatternIR(
             design_id=design_id,
             pieces=pieces,
             seams=seams,
             parameters=parameters,
+            girths=girths,
+            grading=grading,
             provenance=Provenance(source="reingested", source_file=info.file_name, calibration=cal),
         )
     except ValidationError as e:

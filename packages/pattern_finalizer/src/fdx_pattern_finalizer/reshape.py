@@ -96,10 +96,18 @@ def _map_seg(s: LineSeg | CubicSeg, f: Callable[[Pt], Pt], a: Point, b: Point):
     return s.model_copy(update={"start": a, "end": b})
 
 
-def _reshape_piece(piece: Piece, moved: Mapping[Node, Pt], nodes: set[Node]) -> Piece:
+def _reshape_piece(
+    piece: Piece,
+    moved: Mapping[Node, Pt],
+    nodes: set[Node],
+    dart_points: Mapping[str, Pt] | None = None,
+) -> Piece:
     """Nodes move by ``moved[(edge_id, at)]``; each run of the outline between two nodes follows
     them by a similarity transform, so curves keep their shape and notches keep their relative
-    position. Darts with a mouth on the outline move rigidly with their mouth."""
+    position. Darts with a mouth on the outline move rigidly with their mouth, unless
+    ``dart_points`` moves the dart point (grading): then the legs end on the moved mouth and the
+    point, and marks in the dart, move by that offset."""
+    dart_points = dart_points or {}
     edges = piece.outline.edges()
     flat = [(e, k, sg) for e, chain in edges for k, sg in enumerate(chain)]
     cuts = [i for i, (e, k, _) in enumerate(flat) if (e, k) in nodes]
@@ -143,7 +151,7 @@ def _reshape_piece(piece: Piece, moved: Mapping[Node, Pt], nodes: set[Node]) -> 
     rigid: dict[str, Pt] = {}
     for m in D.mouths(piece.outline, piece.internal_lines):
         a2, b2 = f(m.a), f(m.b)
-        rigid[m.name] = (
+        rigid[m.name] = dart_points.get(m.name) or (
             (a2[0] - m.a[0] + b2[0] - m.b[0]) / 2,
             (a2[1] - m.a[1] + b2[1] - m.b[1]) / 2,
         )
@@ -162,7 +170,12 @@ def _reshape_piece(piece: Piece, moved: Mapping[Node, Pt], nodes: set[Node]) -> 
     def move_line(il: InternalLine) -> InternalLine:
         d = rigid.get(il.name)
         pts = [_xy(q) for q in il.line.points]
-        moved_pts = [(q[0] + d[0], q[1] + d[1]) for q in pts] if d else [f(q) for q in pts]
+        if il.name in dart_points and d:  # legs end on the moved mouth
+            moved_pts = [f(pts[0]), (pts[1][0] + d[0], pts[1][1] + d[1]), f(pts[2])]
+        elif d:
+            moved_pts = [(q[0] + d[0], q[1] + d[1]) for q in pts]
+        else:
+            moved_pts = [f(q) for q in pts]
         return il.model_copy(
             update={"line": il.line.model_copy(update={"points": [_pt(q) for q in moved_pts]})}
         )
