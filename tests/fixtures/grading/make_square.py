@@ -6,14 +6,14 @@
 
 from pathlib import Path
 
-import ezdxf
+from ezdxf.filemanagement import new
 
 HERE = Path(__file__).resolve().parent
 CORNERS = [((0.0, 0.0), 1), ((100.0, 0.0), 2), ((100.0, 100.0), 3), ((0.0, 100.0), 4)]
 
 
 def main() -> None:
-    doc = ezdxf.new("R12")
+    doc = new("R12")
     for name in ("1", "2", "5", "7"):
         doc.layers.add(name)
     blk = doc.blocks.new("SQUARE")

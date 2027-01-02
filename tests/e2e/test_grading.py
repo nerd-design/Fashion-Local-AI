@@ -27,7 +27,7 @@ from fdx_pattern_finalizer.reshape import apply_parameters
 from fdx_roundtrip import block_from_spec, read_dxf, read_svg, write_svg
 from fdx_roundtrip.dxf_io import write_dxf
 from fdx_roundtrip.store import LocalDraftStore
-from fdx_schema import DesignBrief, GarmentSpec, PatternIR, Size
+from fdx_schema import DesignBrief, GarmentSpec, MeasurementName, PatternIR, Size
 from shapely.geometry import LineString
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -128,7 +128,7 @@ def test_grade_rules_match_the_block_at_every_size() -> None:
             )
             dev[size.label][piece] = round(ring_a.hausdorff_distance(ring_b), 3)
         girth = {g.name: g.body_mm for g in graded.girths}
-        assert girth["bust"] == size.measurements["bust"]
+        assert girth["bust"] == size.measurements[MeasurementName.BUST]
         _write(f"plain-{size.label}", graded)
     _, issues = check_sizes(ir)
     assert issues == []
@@ -197,7 +197,10 @@ def test_dart_presence_must_match() -> None:
     chart = _chart()
     flat = chart[:1] + [
         s.model_copy(
-            update={"measurements": s.measurements | {"high_bust": s.measurements["bust"] - 2}}
+            update={
+                "measurements": s.measurements
+                | {"high_bust": s.measurements[MeasurementName.BUST] - 2}
+            }
         )
         if s.label == "S"
         else s
