@@ -22,7 +22,14 @@ from .grading import (
     write_rul,
 )
 from .pdf import check_pdf, write_pdf
-from .print_pdf import DEFAULT_PAPERS, check_print_pdf, plan_print, write_print_pdf
+from .print_pdf import (
+    DEFAULT_PAPERS,
+    check_nested_pdf,
+    check_print_pdf,
+    plan_print,
+    write_nested_pdf,
+    write_print_pdf,
+)
 
 
 def export_ai(ir: PatternIR) -> bytes:
@@ -73,9 +80,11 @@ __all__ = [
     "GradeTable",
     "check_graded_dxf",
     "check_graded_nest",
+    "check_nested_pdf",
     "grade_table",
     "read_rul",
     "write_graded_nest",
+    "write_nested_pdf",
     "write_rul",
     "check_dxf",
     "check_pdf",

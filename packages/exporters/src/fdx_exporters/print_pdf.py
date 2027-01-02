@@ -471,7 +471,7 @@ def _mm(o: _Ops) -> str:
     return f"q {_n(PT)} 0 0 {_n(PT)} 0 0 cm 0.6 0.6 0.6 RG\n" + "\n".join(o) + "\nQ"
 
 
-def _tile_page(plan: PrintPlan, t: Tile, design_id: str) -> bytes:
+def _tile_page(plan: PrintPlan, t: Tile, design_id: str, legend: str = "") -> bytes:
     pw, ph = plan.page_mm
     x0, y0, x1, y1 = t.window
     done = {(u.row, u.col) for u in plan.tiles}
@@ -503,7 +503,7 @@ def _tile_page(plan: PrintPlan, t: Tile, design_id: str) -> bytes:
         if (t.row + dr, t.col + dc) in done:
             over.text(Tile(t.row + dr, t.col + dc, t.window).label, at, 3)
     body = "\n".join([_mm(under), _place(t.window, (MARGIN_MM, MARGIN_MM)), _mm(over)])
-    return (body + "\n").encode("latin-1")
+    return (body + "\n" + legend).encode("latin-1")
 
 
 def _marks(plan: PrintPlan) -> list[G.Pt]:
@@ -524,11 +524,12 @@ def _marks(plan: PrintPlan) -> list[G.Pt]:
     return out
 
 
-def _single_page(plan: PrintPlan) -> bytes:
-    return (_place(plan.tiles[0].window, (MARGIN_MM, MARGIN_MM)) + "\n").encode("latin-1")
+def _single_page(plan: PrintPlan, legend: str = "") -> bytes:
+    body = _place(plan.tiles[0].window, (MARGIN_MM, MARGIN_MM)) + "\n" + legend
+    return body.encode("latin-1")
 
 
-def _map_page(plan: PrintPlan, ir: PatternIR) -> bytes:
+def _map_page(plan: PrintPlan, ir: PatternIR, legend: str = "") -> bytes:
     pw, ph = plan.page_mm
     head = 50.0
     every = plan.tiles + plan.skipped
@@ -560,7 +561,7 @@ def _map_page(plan: PrintPlan, ir: PatternIR) -> bytes:
         o.text(t.label, (ox + x0 * s + 1.5, oy + y1 * s - 4.5), 3)
     form = f"q {_n(s)} 0 0 {_n(s)} {_n(ox * PT)} {_n(oy * PT)} cm /P Do Q"
     body = f"q {_n(PT)} 0 0 {_n(PT)} 0 0 cm\n" + "\n".join(o) + "\nQ\n" + form
-    return (body + "\n").encode("latin-1")
+    return (body + "\n" + legend).encode("latin-1")
 
 
 def _stream(extra: str, content: bytes) -> bytes:
@@ -569,12 +570,16 @@ def _stream(extra: str, content: bytes) -> bytes:
 
 def write_print_pdf(ir: PatternIR, paper: str = "a4", spec: GarmentSpec | None = None) -> bytes:
     plan = plan_print(ir, paper)
+    return _write(ir, plan, paper, _form_content(ir, plan, spec))
+
+
+def _write(ir: PatternIR, plan: PrintPlan, paper: str, form: bytes, legend: str = "") -> bytes:
     pages: list[tuple[tuple[float, float], bytes]] = []
     if plan.tiled:
-        pages.append((plan.page_mm, _map_page(plan, ir)))
-        pages += [(plan.page_mm, _tile_page(plan, t, ir.design_id)) for t in plan.tiles]
+        pages.append((plan.page_mm, _map_page(plan, ir, legend)))
+        pages += [(plan.page_mm, _tile_page(plan, t, ir.design_id, legend)) for t in plan.tiles]
     else:
-        pages.append((plan.page_mm, _single_page(plan)))
+        pages.append((plan.page_mm, _single_page(plan, legend)))
 
     n_ocg = len(PRINT_LAYERS)
     first_ocg, first_page = 6, 6 + n_ocg
@@ -591,7 +596,7 @@ def write_print_pdf(ir: PatternIR, paper: str = "a4", spec: GarmentSpec | None =
         _stream(
             f"/Type /XObject /Subtype /Form /BBox [0 0 {_n(w * PT)} {_n(h * PT)}] "
             f"/Resources << /Font << /F1 3 0 R >> /Properties << {props} >> >> ",
-            _form_content(ir, plan, spec),
+            form,
         ),
         f"<< /Title ({ir.design_id} {paper}) /Keywords ({ir.design_id}) "
         f"/Producer (fdx) >>".encode(),
@@ -690,6 +695,17 @@ def check_print_pdf(data: bytes, ir: PatternIR, paper: str = "a4") -> dict[str, 
     """Page sizes, coverage of every piece by the tile windows, 10 mm overlaps, layers and
     ``/PrintScaling /None``."""
     plan = plan_print(ir, paper)
+    pieces = [ir.piece(pl.name) for pl in plan.placements]
+    return _check(data, plan, paper, _item_polys(ir, plan), {"CUT": pieces, "SEW": pieces})
+
+
+def _check(
+    data: bytes,
+    plan: PrintPlan,
+    paper: str,
+    polys: list[list[G.Pt]],
+    expect: dict[str, list[Piece]],
+) -> dict[str, Any]:
     reader = PdfReader(io.BytesIO(data), strict=True)
     root: Any = reader.trailer["/Root"]
     issues: list[str] = []
@@ -719,7 +735,7 @@ def check_print_pdf(data: bytes, ir: PatternIR, paper: str = "a4") -> dict[str, 
     if len(reader.pages) != expected_pages:
         issues.append(f"{len(reader.pages)} pages, expected {expected_pages}")
     uncovered = 0
-    for poly in _item_polys(ir, plan):
+    for poly in polys:
         for x, y in _samples(poly):
             if not any(
                 a - EPS_MM <= x <= c + EPS_MM and b - EPS_MM <= y <= d + EPS_MM
@@ -743,13 +759,12 @@ def check_print_pdf(data: bytes, ir: PatternIR, paper: str = "a4") -> dict[str, 
     form_obj: Any = res0["/XObject"]["/P"].get_object()
     form = form_obj.get_data().decode("latin-1")
     curve_dev = 0.0
-    for layer in ("CUT", "SEW"):
+    for layer, pieces in expect.items():
         blocks = _layer_paths(form, layer)
-        if len(blocks) != len(plan.placements):
-            issues.append(f"{layer}: {len(blocks)} piece paths, expected {len(plan.placements)}")
+        if len(blocks) != len(pieces):
+            issues.append(f"{layer}: {len(blocks)} piece paths, expected {len(pieces)}")
             continue
-        for pl, found in zip(plan.placements, blocks, strict=True):
-            piece = ir.piece(pl.name)
+        for piece, found in zip(pieces, blocks, strict=True):
             want = piece.outline if layer == "SEW" else (piece.cut_line or piece.outline)
             curve_dev = max(curve_dev, _curve_dev(found, want))
     if curve_dev > CURVE_TOL_MM:
@@ -765,3 +780,154 @@ def check_print_pdf(data: bytes, ir: PatternIR, paper: str = "a4") -> dict[str, 
         "ok": not issues,
         "issues": issues,
     }
+
+
+# ---------------------------------------------------------------- nested sizes
+
+SIZE_COLOURS: tuple[tuple[float, float, float], ...] = (
+    (0.298, 0.471, 0.659),
+    (0.957, 0.522, 0.094),
+    (0.329, 0.635, 0.294),
+    (0.894, 0.341, 0.341),
+    (0.447, 0.718, 0.698),
+    (0.698, 0.475, 0.635),
+    (0.616, 0.459, 0.376),
+    (0.600, 0.600, 0.000),
+)
+NESTED_LAYERS = ("CUT", "NOTCH")  # every size; other layers show the sample only
+NESTED_W = 0.35
+
+
+def size_colours(sizes: Sequence[str], sample: str) -> dict[str, tuple[float, float, float]]:
+    """Black for the sample, then a distinct colour per size (small to large)."""
+    others = [s for s in sizes if s != sample]
+    out = {s: SIZE_COLOURS[i % len(SIZE_COLOURS)] for i, s in enumerate(others)}
+    return out | {sample: (0.0, 0.0, 0.0)}
+
+
+def _hull(pts: Sequence[G.Pt]) -> list[G.Pt]:
+    ps = sorted(set(pts))
+
+    def half(seq: Sequence[G.Pt]) -> list[G.Pt]:
+        h: list[G.Pt] = []
+        for p in seq:
+            while (
+                len(h) >= 2
+                and (
+                    (h[-1][0] - h[-2][0]) * (p[1] - h[-2][1])
+                    - (h[-1][1] - h[-2][1]) * (p[0] - h[-2][0])
+                )
+                <= 0
+            ):
+                h.pop()
+            h.append(p)
+        return h[:-1]
+
+    return half(ps) + half(ps[::-1])
+
+
+def _envelope(sample: PatternIR, graded: dict[str, PatternIR]) -> PatternIR:
+    """The sample with each cut line replaced by the hull of every size, for layout only."""
+    pieces = []
+    for p in sample.pieces:
+        pts = [q for g in graded.values() for q in _ring(g.piece(p.name))]
+        hull = _hull(pts)
+        segs = [
+            {"kind": "line", "start": {"x": a[0], "y": a[1]}, "end": {"x": b[0], "y": b[1]}}
+            for a, b in zip(hull, hull[1:] + hull[:1], strict=True)
+        ]
+        hull_line = Contour.model_validate({"segments": segs})
+        pieces.append(p.model_copy(update={"cut_line": hull_line}))
+    return sample.model_copy(update={"pieces": pieces})
+
+
+def _legend(
+    colours: dict[str, tuple[float, float, float]], sizes: Sequence[str], sample: str
+) -> str:
+    o = _Ops([f"{_n(SEW_W)} w"])
+    x = MARGIN_MM
+    o.append("0 g")
+    o.text("Sizes:", (x, 3), 3)
+    x += 11
+    for s in sizes:
+        r, g, b = colours[s]
+        o.append(f"{_n(r)} {_n(g)} {_n(b)} RG {_n(r)} {_n(g)} {_n(b)} rg")
+        o.append(f"{_n(CUT_W)} w")
+        o.line([(x, 4), (x + 6, 4)])
+        label = f"{s} (sample)" if s == sample else s
+        o.text(label, (x + 7.5, 3), 3)
+        x += 10 + 1.6 * len(label)
+    return _mm(o) + "\n"
+
+
+def _nested_form(
+    sample: PatternIR,
+    graded: dict[str, PatternIR],
+    sizes: Sequence[str],
+    ref: str,
+    plan: PrintPlan,
+    spec: GarmentSpec | None,
+    colours: dict[str, tuple[float, float, float]],
+) -> bytes:
+    o = _Ops([f"{_n(PT)} 0 0 {_n(PT)} 0 0 cm", "1 J 1 j 0 0 0 RG 0 0 0 rg"])
+    order = [s for s in sizes if s != ref] + [ref]  # the sample on top
+    for i, layer in enumerate(PRINT_LAYERS, start=1):
+        o.append(f"/OC /OC{i} BDC")
+        if layer == "TEST":
+            o += _test_ops(plan.test_at)
+        for size in order if layer in NESTED_LAYERS else [ref]:
+            r, g, b = colours[size]
+            for pl in plan.placements:
+                body = _piece_ops(graded[size].piece(pl.name), layer, sample.design_id, spec)
+                if not body:
+                    continue
+                c, s = math.cos(pl.angle), math.sin(pl.angle)
+                o.append(f"q {_n(c)} {_n(s)} {_n(-s)} {_n(c)} {_n(pl.tx)} {_n(pl.ty)} cm")
+                o.append(body[0])
+                if layer in NESTED_LAYERS:
+                    o.append(f"{_n(r)} {_n(g)} {_n(b)} RG")
+                    if size != ref:
+                        o.append(f"{_n(NESTED_W)} w")
+                o += body[1:]
+                o.append("Q")
+        o.append("EMC")
+    return ("\n".join(o) + "\n").encode("latin-1")
+
+
+def _nested_label(spec: GarmentSpec | None, sizes: Sequence[str]) -> GarmentSpec | None:
+    if spec is None:
+        return None
+    label = f"{sizes[0]}-{sizes[-1]} nested"
+    return spec.model_copy(update={"size": spec.size.model_copy(update={"label": label})})
+
+
+def write_nested_pdf(
+    sample: PatternIR,
+    graded: dict[str, PatternIR],
+    paper: str = "a0",
+    spec: GarmentSpec | None = None,
+) -> bytes:
+    """Every size on one layout at true scale: the cut lines and notches of each size in its
+    colour (sample black, on top), the other layers for the sample, a size legend per page."""
+    if sample.grading is None:
+        raise ValueError("the pattern has no grade rules")
+    sizes, ref = sample.grading.labels(), sample.grading.sample
+    plan = plan_print(_envelope(sample, graded), paper)
+    colours = size_colours(sizes, ref)
+    form = _nested_form(sample, graded, sizes, ref, plan, _nested_label(spec, sizes), colours)
+    return _write(sample, plan, paper, form, _legend(colours, sizes, ref))
+
+
+def check_nested_pdf(
+    data: bytes, sample: PatternIR, graded: dict[str, PatternIR], paper: str = "a0"
+) -> dict[str, Any]:
+    """The print checks, with every size's cut line compared with its graded IR."""
+    assert sample.grading is not None
+    sizes, ref = sample.grading.labels(), sample.grading.sample
+    env = _envelope(sample, graded)
+    plan = plan_print(env, paper)
+    order = [s for s in sizes if s != ref] + [ref]
+    cut = [graded[s].piece(pl.name) for s in order for pl in plan.placements]
+    sew = [graded[ref].piece(pl.name) for pl in plan.placements]
+    report = _check(data, plan, paper, _item_polys(env, plan), {"CUT": cut, "SEW": sew})
+    return report | {"sizes": sizes}
