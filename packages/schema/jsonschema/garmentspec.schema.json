@@ -246,6 +246,14 @@
       "title": "MeasurementName",
       "type": "string"
     },
+    "Neckline": {
+      "enum": [
+        "round",
+        "v"
+      ],
+      "title": "Neckline",
+      "type": "string"
+    },
     "Size": {
       "additionalProperties": false,
       "properties": {
@@ -270,6 +278,18 @@
         "label"
       ],
       "title": "Size",
+      "type": "object"
+    },
+    "Style": {
+      "additionalProperties": false,
+      "description": "Drafting choices that are not measurements (set when the draft is made).",
+      "properties": {
+        "neckline": {
+          "$ref": "#/$defs/Neckline",
+          "default": "round"
+        }
+      },
+      "title": "Style",
       "type": "object"
     },
     "TextSource": {
@@ -364,6 +384,9 @@
     },
     "size": {
       "$ref": "#/$defs/Size"
+    },
+    "style": {
+      "$ref": "#/$defs/Style"
     }
   },
   "required": [

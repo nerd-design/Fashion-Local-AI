@@ -16,6 +16,8 @@ from .rtvc import CONTOUR_CLOSE_TOLERANCE_MM, ReservedLayer
 PATTERNIR_VERSION = "patternir/0.1"
 MIN_SEGMENT_MM = 0.001
 SEAM_RATE_TOLERANCE = 1e-3  # mm of length difference per parameter unit
+# Hand edits to slanted runs change their rates to second order; validate reports the result.
+SEAM_RATE_RELATIVE = 0.1
 
 PieceName = Annotated[str, Field(pattern=r"^[A-Z][A-Z0-9]*$")]
 EdgeId = Annotated[str, Field(pattern=r"^[a-z][a-z0-9_]*(\.[a-z0-9_]+)+$")]
@@ -120,6 +122,8 @@ class Contour(StrictModel):
     def offset(self, distance: float) -> Contour:
         """Outward offset (the cut line for a seam allowance), mitre corners, no edge ids."""
         raw = C.offset_contour([s.pts() for s in self.segments], distance)
+        # Smooth joins can give a zero-length join segment; drop it.
+        raw = [q for q in raw if max(math.dist(q[0], x) for x in q[1:]) >= MIN_SEGMENT_MM] or raw
         out: list[LineSeg | CubicSeg] = []
         for i, q in enumerate(raw):
             pts = [Point(x=x, y=y) for x, y in (raw[i - 1][-1], *q[1:])]
@@ -258,13 +262,40 @@ class ParamUnit(StrEnum):
 
 
 class VertexMove(StrictModel):
-    """Moves the sewing-line vertex where ``edge_id`` starts by ``(dx, dy)`` mm per unit of the
-    parameter."""
+    """Moves a sewing-line vertex by ``(dx, dy)`` mm per unit of the parameter: where
+    ``edge_id`` starts (``at = 0``), or the start of segment ``at`` inside that edge (a point
+    such as the waist on a side seam)."""
 
     piece: PieceName
     edge_id: EdgeId
+    at: Annotated[int, Field(ge=0)] = 0
     dx: float = 0.0
     dy: float = 0.0
+
+
+Node = tuple[str, int]  # (edge_id, segment index inside the edge)
+
+
+class GirthRef(StrictModel):
+    """Width of one piece at the height of a sewing-line node, times ``count``."""
+
+    piece: PieceName
+    edge_id: EdgeId
+    at: Annotated[int, Field(ge=0)] = 0
+    offset_mm: float = Field(0.0, description="measure this far above (+) or below (-) the node")
+    centre_edge: EdgeId | None = Field(
+        None, description="width is measured from this straight centre edge (CF, CB)"
+    )
+    count: Annotated[int, Field(ge=1)] = 2
+
+
+class Girth(StrictModel):
+    """Body girth the garment must cover (ease check): garment girth = sum of piece widths."""
+
+    name: Annotated[str, Field(pattern=r"^[a-z][a-z0-9_]*$")]
+    body_mm: PositiveMm
+    refs: list[GirthRef] = Field(min_length=1)
+    allow_negative: bool = Field(False, description="stretch fabric: negative ease is a warning")
 
 
 class Parameter(StrictModel):
@@ -318,6 +349,7 @@ class PatternIR(StrictModel):
     pieces: list[Piece] = Field(min_length=1)
     seams: list[Seam] = Field(default_factory=list)
     parameters: list[Parameter] = Field(default_factory=list)
+    girths: list[Girth] = Field(default_factory=list)
     provenance: Provenance = Field(default_factory=Provenance)
 
     @model_validator(mode="after")
@@ -338,36 +370,69 @@ class PatternIR(StrictModel):
         if len(names) != len(set(names)):
             raise ValueError("parameter names must be unique")
         for p in self.parameters:
-            keys = [(m.piece, m.edge_id) for m in p.moves]
-            if unknown := sorted(set(keys) - edges):
+            keys = [(m.piece, m.edge_id, m.at) for m in p.moves]
+            if unknown := sorted({k[:2] for k in keys} - edges):
                 raise ValueError(f"parameter {p.name} moves unknown vertices {unknown}")
             if len(keys) != len(set(keys)):
                 raise ValueError(f"parameter {p.name} moves a vertex twice")
+            for m in p.moves:
+                if m.at >= len(self.piece(m.piece).outline.edge(m.edge_id)):
+                    raise ValueError(
+                        f"parameter {p.name}: {m.edge_id} has no segment {m.at} to move"
+                    )
             for s in self.seams:
                 ra, rb = self.edge_rate(p, s.a), self.edge_rate(p, s.b)
-                if abs(ra - rb) > SEAM_RATE_TOLERANCE:
+                if abs(ra - rb) > SEAM_RATE_TOLERANCE + SEAM_RATE_RELATIVE * max(abs(ra), abs(rb)):
                     raise ValueError(
                         f"parameter {p.name} breaks seam {s.a.edge_id}<->{s.b.edge_id}: "
                         f"lengths change by {ra:+.4f} and {rb:+.4f} mm per unit"
                     )
 
+    def nodes(self, piece: str) -> set[Node]:
+        """Sewing-line vertices that parameters move: every corner, plus the inner points named
+        by any parameter. Between two nodes the outline follows them by a similarity."""
+        out: set[Node] = {(e, 0) for e in self.piece(piece).outline.edge_ids()}
+        out |= {(m.edge_id, m.at) for p in self.parameters for m in p.moves if m.piece == piece}
+        return out
+
     def edge_rate(self, param: Parameter, ref: EdgeRef) -> float:
         """Change of the edge's arc length per unit of ``param`` (first order).
 
-        The edge follows its two corners by a similarity transform (see reshape), so its arc
-        length scales with its chord: ``dL = L / chord * d(chord)``.
+        Each run between two nodes follows them by a similarity transform (see reshape), so its
+        arc length scales with its chord: ``dL = L / chord * d(chord)``.
         """
         edges = self.piece(ref.piece).outline.edges()
         i = next(k for k, (e, _) in enumerate(edges) if e == ref.edge_id)
         end_id = edges[(i + 1) % len(edges)][0]
         segs = edges[i][1]
-        d = {m.edge_id: (m.dx, m.dy) for m in param.moves if m.piece == ref.piece}
-        ds, de = d.get(ref.edge_id, (0.0, 0.0)), d.get(end_id, (0.0, 0.0))
-        a, b = segs[0].start, segs[-1].end
+        nodes = self.nodes(ref.piece)
+        d = {(m.edge_id, m.at): (m.dx, m.dy) for m in param.moves if m.piece == ref.piece}
+        cuts = [k for k in range(len(segs)) if (ref.edge_id, k) in nodes] + [len(segs)]
+        rate = 0.0
+        for k0, k1 in zip(cuts, cuts[1:], strict=False):
+            run = segs[k0:k1]
+            ds = d.get((ref.edge_id, k0), (0.0, 0.0))
+            de = d.get((end_id, 0) if k1 == len(segs) else (ref.edge_id, k1), (0.0, 0.0))
+            a, b = run[0].start, run[-1].end
+            ex, ey = b.x - a.x, b.y - a.y
+            n = math.hypot(ex, ey)
+            length = C.edge_length([s.pts() for s in run])
+            rate += ((de[0] - ds[0]) * ex + (de[1] - ds[1]) * ey) / n * (length / n)
+        return rate - sum(self._mouth_rate(param, ref, m) for m in _mouths(self, ref))
+
+    def _mouth_rate(self, param: Parameter, ref: EdgeRef, mouth: tuple[int, int]) -> float:
+        """Rate of a dart mouth (segment ``mouth``): it is not sewn, so the seam length excludes
+        it. Both ends of a mouth are nodes."""
+        segs = self.piece(ref.piece).outline.edge(ref.edge_id)
+        d = {(m.edge_id, m.at): (m.dx, m.dy) for m in param.moves if m.piece == ref.piece}
+        ds, de = (
+            d.get((ref.edge_id, mouth[0]), (0.0, 0.0)),
+            d.get((ref.edge_id, mouth[1]), (0.0, 0.0)),
+        )
+        a, b = segs[mouth[0]].start, segs[mouth[1] - 1].end
         ex, ey = b.x - a.x, b.y - a.y
         n = math.hypot(ex, ey)
-        length = C.edge_length([s.pts() for s in segs])
-        return ((de[0] - ds[0]) * ex + (de[1] - ds[1]) * ey) / n * (length / n)
+        return ((de[0] - ds[0]) * ex + (de[1] - ds[1]) * ey) / n
 
     def parameter(self, name: str) -> Parameter:
         for p in self.parameters:
@@ -380,3 +445,10 @@ class PatternIR(StrictModel):
             if p.name == name:
                 return p
         raise KeyError(name)
+
+
+def _mouths(ir: PatternIR, ref: EdgeRef) -> list[tuple[int, int]]:
+    """Segment ranges ``(k0, k1)`` of the edge that are dart mouths (see ``fdx_schema.darts``)."""
+    from .darts import mouth_segments
+
+    return mouth_segments(ir.piece(ref.piece), ref.edge_id)
