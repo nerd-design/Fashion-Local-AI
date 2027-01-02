@@ -63,3 +63,28 @@ Source: the real Affinity export in [`tests/fixtures/affinity/`](../../tests/fix
 | DXF curve entity (export) | **SPLINE, degree 3, no fit points, no weights.** Knots `0 0 0 0 1 1 1 2 2 2 … n n n n`: every interior knot is triple, so each span is one exact cubic Bézier. | Reader: split a SPLINE at triple knots into Bézier spans (exact). Other SPLINEs: convert with ezdxf to Béziers. |
 | DXF curve entity (import) | **Confirmed** ([`spline_test/`](../../tests/fixtures/affinity/spline_test/)): this SPLINE form opens as true curves (3 nodes for 2 spans, 4 nodes for a circle). An edited node comes back in the same form, other points exact. | Draft DXF writes cubics as this SPLINE form. No lines fallback needed. |
 | SVG curves | Path `C` commands; circles as 4 cubics. | Reader keeps `C` segments. |
+
+## Grading (task M6.0)
+
+Sources: the ASTM D6673 ePattern guide by DH Patterns and Fit (2011–2012), which quotes the
+standard and a Gerber AccuMark 8.4.1 rule table; the D6673-10 sample pages; Patro's layer table.
+D6673-10 was withdrawn in 2019 with no successor, so CAD tools still use it as written.
+
+| Topic | Rule | Decision for our writer |
+|---|---|---|
+| Grade point | A point that a rule moves. It is a turn point (layer 2) or curve point (3) on the boundary (1), internal lines (8), cutouts (11) or sew line (14); also mirror-line ends (6), drill holes (13). | Every node of the IR (corner or parameter node) is a grade point on layer 2, plus every flattened curve vertex on layer 3. |
+| Rule number on a point | TEXT `# <id>` at the point's XY, on layer 5; for a notch, on layer 4. An optional alternate id: `# <id>,<id2>`. | `# n` TEXT on layer 5 at each grade point; notches get `# n` on layer 4. |
+| Points without a rule | Graded in proportion between the neighbouring grade points (else zero). | Give every boundary vertex a rule, so a CAD regrade equals our graded IR (no CAD interpolation). |
+| Grade axes | X axis along the grade reference line (layer 5 LINE) or an alternate one. | A horizontal layer 5 line through the piece origin, so rule dx/dy are IR dx/dy. |
+| Fixed points | A point that must not move needs a zero rule. | Rule 1 is all zeros; fixed points use it. |
+| `.RUL` file | ASCII. Header `ASTM/D13 Proposal 1 Version: D 6673-04`, `AUTHOR:`, `PRODUCT:`, `VERSION:`, `CREATION DATE: dd-mm-yyyy`, `CREATION TIME: hh:mm`, `UNITS: METRIC` (mm, 2 decimals) or `ENGLISH` (in, 4 decimals), `GRADE RULE TABLE: <name>`, `NUMBER OF SIZES: n`, `SIZE LIST: <small … large, incl. sample>`, `SAMPLE SIZE: <name>`. Then per rule `RULE: DELTA <id>` and n pairs `dx, dy`, one per size in list order, **measured from the sample** (the sample's pair is `0.00, 0.00`). Ends with `END`. Separators: comma, space, tab or newline. | Writer: metric, 2 decimals, 4 pairs per line, same file stem as the DXF. Reader: tolerant of any separator. |
+| Style system text | Layer 1 multiline: `Style Name`, `Creation Date`, `Creation Time`, `Author: vendor;application;release`, `Sample Size`, `Grade Rule Table`, `Units`, `ASTM/D13 Proposal 1 Version`, `Curve Tolerance`. | Add `Sample Size:` and `Grade Rule Table:` to our file text. |
+| Graded nest (ASTM) | One DXF block per size per piece, same piece name, piece text `Size Name: <size>`; blocks repeat all points in the same order as the sample; graded blocks have **no** layers 2, 3, 4, 80–83 or 5. | ASTM profile: grade points + `.RUL` like AAMA, **and** a separate graded nest file (`.astm-nest.dxf`) for tools that read nests. |
+
+Decision for ASTM (M6.0 DoD): both forms. The rule file is what Gerber- and Lectra-class CAD
+import; the nest is the fallback for tools without a rule engine, and it is easy to check by eye.
+
+Reference set: [`tests/fixtures/grading/`](../../tests/fixtures/grading/) holds the Gerber rule
+table from the guide (`gerber_example.rul`) and a hand-made square piece (`square.rul` +
+`square.dxf`, three sizes). Both were written by hand from the rules above; no CAD export is
+available, so they test our reader, not CAD compatibility. A real CAD import stays a user check.

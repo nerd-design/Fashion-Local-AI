@@ -1,0 +1,24 @@
+ASTM/D13 Proposal 1 Version: D 6673-04
+AUTHOR: GERBER TECHNOLOGY
+PRODUCT: ACCUMARK
+VERSION: 8.4.1
+CREATION DATE: 26-01-2011
+CREATION TIME: 13:59
+UNITS: METRIC
+GRADE RULE TABLE: B9000
+NUMBER OF SIZES: 8
+SIZE LIST: 34 36 38 40 42 44 46 48
+SAMPLE SIZE: 36
+RULE: DELTA 1
+      0.00,     0.00      0.00,     0.00      0.00,     0.00      0.00,     0.00
+      0.00,     0.00      0.00,     0.00      0.00,     0.00      0.00,     0.00
+RULE: DELTA 2
+      7.00,     0.00      0.00,     0.00     -7.00,     0.00    -14.00,     0.00
+    -20.00,     0.00    -25.98,     0.00    -31.98,     0.00    -37.98,     0.00
+RULE: DELTA 3
+     -3.00,     0.00      0.00,     0.00      3.00,     0.00      6.00,     0.00
+     10.00,     0.00     14.00,     0.00     17.98,     0.00     21.98,     0.00
+RULE: DELTA 3143
+      0.00,     0.00      0.00,     0.00      0.00,     0.00      0.00,     0.00
+     20.00,     0.00     20.00,     0.00     20.00,     0.00     20.00,     0.00
+END
