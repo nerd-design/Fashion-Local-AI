@@ -216,6 +216,39 @@ def flatten(segs: Sequence[Seg], tol: float = FLATTEN_TOLERANCE_MM) -> list[Pt]:
     return pts
 
 
+def _flatten_together(cs: Sequence[Cubic], tol: float, depth: int = 0) -> list[list[Pt]]:
+    if depth >= 16 or all(_flat_enough(c, tol) for c in cs):
+        return [[c[3]] for c in cs]
+    halves = [split(c, 0.5) for c in cs]
+    a = _flatten_together([h[0] for h in halves], tol, depth + 1)
+    b = _flatten_together([h[1] for h in halves], tol, depth + 1)
+    return [x + y for x, y in zip(a, b, strict=True)]
+
+
+def flatten_shared(
+    shapes: Sequence[Sequence[Seg]], tol: float = FLATTEN_TOLERANCE_MM
+) -> tuple[list[list[Pt]], list[int]]:
+    """One polyline per shape at the same curve parameters, so vertex ``i`` matches in every
+    shape: a cubic is split until it is flat in all of them. The shapes must have the same
+    segment kinds. Also returns the vertex index of each segment start and of the last end."""
+    if not shapes or not shapes[0]:
+        return [[] for _ in shapes], []
+    kinds = [len(s) for s in shapes[0]]
+    if any([len(s) for s in shape] != kinds for shape in shapes):
+        raise ValueError("the shapes have different segments")
+    out: list[list[Pt]] = [[shape[0][0]] for shape in shapes]
+    joints = [0]
+    for k in range(len(kinds)):
+        group = [shape[k] for shape in shapes]
+        parts = (
+            [[g[1]] for g in group] if kinds[k] == 2 else _flatten_together(group, tol)  # type: ignore[arg-type]
+        )
+        for o, part in zip(out, parts, strict=True):
+            o += part
+        joints.append(len(out[0]) - 1)
+    return out, joints
+
+
 def similarity(a0: Pt, b0: Pt, a1: Pt, b1: Pt):
     """Map that takes segment a0→b0 onto a1→b1 (rotation, uniform scale, translation)."""
     v0, v1 = _sub(b0, a0), _sub(b1, a1)

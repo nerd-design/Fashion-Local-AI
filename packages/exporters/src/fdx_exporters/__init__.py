@@ -11,6 +11,16 @@ from fdx_schema import GarmentSpec, PatternIR
 
 from .aama import check_production_dxf, read_production_dxf, write_production_dxf
 from .dxf import check_dxf, export_dxf
+from .grading import (
+    GradeExportError,
+    GradeTable,
+    check_graded_dxf,
+    check_graded_nest,
+    grade_table,
+    read_rul,
+    write_graded_nest,
+    write_rul,
+)
 from .pdf import check_pdf, write_pdf
 from .print_pdf import DEFAULT_PAPERS, check_print_pdf, plan_print, write_print_pdf
 
@@ -59,6 +69,14 @@ def export_all(
 
 __all__ = [
     "DEFAULT_PAPERS",
+    "GradeExportError",
+    "GradeTable",
+    "check_graded_dxf",
+    "check_graded_nest",
+    "grade_table",
+    "read_rul",
+    "write_graded_nest",
+    "write_rul",
     "check_dxf",
     "check_pdf",
     "check_print_pdf",
