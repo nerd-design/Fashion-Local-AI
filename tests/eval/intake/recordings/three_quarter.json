@@ -1,14 +1,14 @@
 {
   "result": {
     "name": "Mustard Waist Top",
-    "description": "A short bodice top ending at the natural waist with three-quarter sleeves. Cut in mustard yellow viscose twill with a regular fit and a round neckline.",
+    "description": "A short top ending at the natural waist with three-quarter sleeves. Made in mustard yellow viscose twill with a standard round neckline and regular fit.",
     "garment_type": "top",
     "neckline": "round",
     "choices": [
       {
         "name": "body_length_mm",
         "value": 480.0,
-        "reason": "Brief asks for a short top ending at the natural waist.",
+        "reason": "Short top ending at the natural waist, so the shortest length.",
         "source": "text"
       },
       {
@@ -38,25 +38,25 @@
       {
         "name": "sleeve_len_mm",
         "value": 330.0,
-        "reason": "Brief asks for three-quarter sleeves.",
+        "reason": "Three-quarter sleeves requested.",
         "source": "text"
       },
       {
         "name": "neck_width_mm",
         "value": 65.0,
-        "reason": "No neck width stated.",
+        "reason": "No neckline stated, so default width.",
         "source": "default"
       },
       {
         "name": "front_neck_drop_mm",
         "value": 80.0,
-        "reason": "No neckline stated, so the round default.",
+        "reason": "No neckline stated, so default depth.",
         "source": "default"
       },
       {
         "name": "back_neck_drop_mm",
         "value": 20.0,
-        "reason": "No neckline stated, so the round default.",
+        "reason": "No neckline stated, so default back depth.",
         "source": "default"
       }
     ],
@@ -90,6 +90,6 @@
     "cache_read_tokens": 3684
   },
   "cost_usd": 0.008292,
-  "request_id": "req_011CidXyb5aTE8EG1BPPygbB",
-  "digest": "0432747b6a0ea6e5a20785f345a93f7ecc46ea5cea952d8dcf844b1cc96fd8d5"
+  "request_id": "req_011CidYrwnhExFixZNT28eSG",
+  "digest": "475025d5fb0b8709f9497f7dbe2537115f1734574f9bc8f0700dc467901d85be"
 }

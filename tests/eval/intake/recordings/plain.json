@@ -1,62 +1,62 @@
 {
   "result": {
     "name": "Simple Standard Top",
-    "description": "A simple top in size M with standard fit and a round neckline. All block parameters are kept at their defaults.",
+    "description": "A simple top in size M with standard fit and proportions. It uses a round neckline and the block defaults throughout.",
     "garment_type": "top",
     "neckline": "round",
     "choices": [
       {
         "name": "body_length_mm",
         "value": 600.0,
-        "reason": "The brief says to keep everything standard.",
+        "reason": "The brief says keep everything standard, so the default is used.",
         "source": "default"
       },
       {
         "name": "hem_delta_mm",
         "value": 0.0,
-        "reason": "The brief says to keep everything standard.",
+        "reason": "The brief says keep everything standard, so the default is used.",
         "source": "default"
       },
       {
         "name": "bust_ease_mm",
         "value": 100.0,
-        "reason": "No fit is stated, so the regular default applies.",
+        "reason": "No fit is stated and the brief says standard, so the default is used.",
         "source": "default"
       },
       {
         "name": "waist_ease_mm",
         "value": 100.0,
-        "reason": "No fit is stated, so the regular default applies.",
+        "reason": "No fit is stated and the brief says standard, so the default is used.",
         "source": "default"
       },
       {
         "name": "hip_ease_mm",
         "value": 60.0,
-        "reason": "No fit is stated, so the regular default applies.",
+        "reason": "No fit is stated and the brief says standard, so the default is used.",
         "source": "default"
       },
       {
         "name": "sleeve_len_mm",
         "value": 450.0,
-        "reason": "The brief says to keep everything standard.",
+        "reason": "No sleeve length is given, so the default full length is used.",
         "source": "default"
       },
       {
         "name": "neck_width_mm",
         "value": 65.0,
-        "reason": "No neckline is mentioned, so the round default applies.",
+        "reason": "No neckline change is requested, so the default is used.",
         "source": "default"
       },
       {
         "name": "front_neck_drop_mm",
         "value": 80.0,
-        "reason": "No neckline is mentioned, so the round default applies.",
+        "reason": "No neckline change is requested, so the default is used.",
         "source": "default"
       },
       {
         "name": "back_neck_drop_mm",
         "value": 20.0,
-        "reason": "No neckline is mentioned, so the round default applies.",
+        "reason": "No neckline change is requested, so the default is used.",
         "source": "default"
       }
     ],
@@ -70,11 +70,11 @@
   "attempts": 1,
   "usage": {
     "input_tokens": 933,
-    "output_tokens": 498,
+    "output_tokens": 524,
     "cache_write_tokens": 0,
     "cache_read_tokens": 3684
   },
-  "cost_usd": 0.007214,
-  "request_id": "req_011CidXyspQEL6T7okX8CUV3",
-  "digest": "7757e5714038ae2b27f19ad792564c96e6a15fd514b277826fbb73eed15a75cc"
+  "cost_usd": 0.007474,
+  "request_id": "req_011CidYsEHdBRyGEJ51B5ViE",
+  "digest": "8d1b044abec4864841d5d3dac63d8c39944f0a910929280f6ae5d32d937969c4"
 }

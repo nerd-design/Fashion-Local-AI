@@ -62,7 +62,7 @@ FRONT_NECK_DROP_MM = {
     Neckline.SQUARE: 110.0,
     Neckline.BOAT: 35.0,
 }
-NECK_WIDER_MM = {Neckline.ROUND: 0.0, Neckline.V: 0.0, Neckline.SQUARE: 15.0, Neckline.BOAT: 35.0}
+NECK_WIDER_MM = {Neckline.ROUND: 0.0, Neckline.V: 0.0, Neckline.SQUARE: 15.0, Neckline.BOAT: 50.0}
 DART_BELOW_UNDERARM_MM = 60.0  # lower leg end, below the back underarm
 DART_POINT_SHORT_MM = 20.0  # dart point stops this far from the bust point
 DRILL_INSIDE_MM = 10.0
@@ -579,7 +579,7 @@ def _parameters(d: Dims, neckline: Neckline) -> list[Parameter]:
         Parameter(
             name="neck_width_mm",
             value=d.neck_open,
-            min=round(d.neck_w - 20.0, 3),
+            min=round(d.neck_open - 20.0, 3),
             max=round(d.neck_w + 60.0, 3),
             description="Half neck width from the centre line to the shoulder point of the neck",
             moves=[_mv("front.neck", dx=1.0), *square(dx=1.0), _mv("back.top", dx=-1.0)],

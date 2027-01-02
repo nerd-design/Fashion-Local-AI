@@ -13,7 +13,7 @@ from fdx_schema import ColorRole, DesignBrief, Parameter
 
 from .images import PreparedImage
 
-PROMPT_VERSION = "intake-prompt/5"
+PROMPT_VERSION = "intake-prompt/6"
 
 SYSTEM_PROMPT = """\
 You are the intake step of a fashion pattern tool. A designer gives a brief: text, reference \
@@ -47,7 +47,7 @@ front_neck_drop_mm 120-160 and neck_width_mm 10-20 above the table default.
   - square: straight down from the neck point, then straight across; front_neck_drop_mm 110 \
 and neck_width_mm 15 above the table default.
   - boat (bateau, slash neck): wide and shallow; front_neck_drop_mm 35, back_neck_drop_mm 20 \
-and neck_width_mm 35 above the table default.
+and neck_width_mm 50 above the table default.
   A wide or narrow neck changes neck_width_mm.
 A value outside a parameter's min and max is not possible; choose the nearest limit.
 
