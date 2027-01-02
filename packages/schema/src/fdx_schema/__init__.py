@@ -13,7 +13,19 @@ from .garmentspec import (
     MaterialSpec,
     MeasurementName,
     Size,
+    TextSource,
     UrlSource,
+)
+from .intake import (
+    BriefColor,
+    BriefImage,
+    BriefMaterial,
+    ChoiceSource,
+    ColorChoice,
+    DesignBrief,
+    IntakeResult,
+    MaterialFacts,
+    ParameterChoice,
 )
 from .patternir import (
     CalibrationResult,
@@ -41,6 +53,15 @@ from .patternir import (
 )
 
 __all__ = [
+    "BriefColor",
+    "BriefImage",
+    "BriefMaterial",
+    "ChoiceSource",
+    "ColorChoice",
+    "DesignBrief",
+    "IntakeResult",
+    "MaterialFacts",
+    "ParameterChoice",
     "CalibrationResult",
     "ColorRole",
     "ColorSpec",
@@ -75,6 +96,7 @@ __all__ = [
     "SeamKind",
     "VertexMove",
     "Size",
+    "TextSource",
     "UrlSource",
     "find_design_ids",
     "new_design_id",

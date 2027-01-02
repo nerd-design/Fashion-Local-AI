@@ -1,0 +1,55 @@
+{
+  "result": {
+    "name": "Navy Top",
+    "description": "A navy top on the bodice block with set-in sleeves. The brief gives no length, fit or detail requests, so the block defaults are kept.",
+    "garment_type": "top",
+    "choices": [
+      {
+        "name": "body_length_mm",
+        "value": 600.0,
+        "reason": "The brief gives no length, so the default is kept.",
+        "source": "default"
+      },
+      {
+        "name": "hem_delta_mm",
+        "value": 0.0,
+        "reason": "The brief says nothing about the hem position.",
+        "source": "default"
+      },
+      {
+        "name": "waist_ease_mm",
+        "value": 0.0,
+        "reason": "The brief says nothing about hem width.",
+        "source": "default"
+      },
+      {
+        "name": "sleeve_len_mm",
+        "value": 450.0,
+        "reason": "The brief gives no sleeve length, so the default is kept.",
+        "source": "default"
+      }
+    ],
+    "colors": [
+      {
+        "id": "c1",
+        "role": "main",
+        "name": "navy"
+      }
+    ],
+    "materials": [],
+    "unsupported": []
+  },
+  "requested_model": "claude-sonnet-5-5",
+  "served_model": "claude-sonnet-5-5",
+  "fallback_used": false,
+  "attempts": 1,
+  "usage": {
+    "input_tokens": 595,
+    "output_tokens": 294,
+    "cache_write_tokens": 0,
+    "cache_read_tokens": 2950
+  },
+  "cost_usd": 0.004425,
+  "request_id": "req_011Cid3c6EeGtPLWNRSCpuoa",
+  "digest": "502d161bb21d30e7dd836e20e55d0e0c65ffcfc676d25117480971936d06e9ab"
+}

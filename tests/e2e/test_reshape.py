@@ -79,10 +79,13 @@ def test_reshape_all_parameters(ir: PatternIR, spec: GarmentSpec) -> None:
         assert q.x == pytest.approx(side.start.x + t * (side.end.x - side.start.x))
         assert q.y == pytest.approx(side.start.y + t * (side.end.y - side.start.y))
     for new_p, old_p in ((front, ir.piece("FRONT")), (back, ir.piece("BACK"))):
-        g, g0 = new_p.grainline, old_p.grainline
-        assert (g.end.x - g.start.x, g.end.y - g.start.y) == pytest.approx(
-            (g0.end.x - g0.start.x, g0.end.y - g0.start.y)
+        g, g0 = new_p.grainline, old_p.grainline  # same direction; length follows the piece
+        v, v0 = (
+            (g.end.x - g.start.x, g.end.y - g.start.y),
+            (g0.end.x - g0.start.x, g0.end.y - g0.start.y),
         )
+        assert v[0] * v0[1] - v[1] * v0[0] == pytest.approx(0, abs=1e-6)
+        assert v[0] * v0[0] + v[1] * v0[1] > 0
     dart = front.internal_lines[0].line.points
     assert dart[0].y == pytest.approx(y0) and dart[2].y == pytest.approx(y0)
 

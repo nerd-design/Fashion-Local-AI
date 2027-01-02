@@ -1,0 +1,66 @@
+{
+  "result": {
+    "name": "Tucked Office Top",
+    "description": "A fitted long-sleeved office top in black stretch crepe, designed to be tucked into high-waisted trousers. It sits close to the body with no added room at the hem and sleeves that reach the wrist.",
+    "garment_type": "top",
+    "choices": [
+      {
+        "name": "body_length_mm",
+        "value": 600.0,
+        "reason": "Tucked into high-waisted trousers, so the default length gives enough to tuck in.",
+        "source": "text"
+      },
+      {
+        "name": "hem_delta_mm",
+        "value": 0.0,
+        "reason": "The brief does not say to move the hem.",
+        "source": "default"
+      },
+      {
+        "name": "waist_ease_mm",
+        "value": 0.0,
+        "reason": "The brief says no extra room at the hem.",
+        "source": "text"
+      },
+      {
+        "name": "sleeve_len_mm",
+        "value": 450.0,
+        "reason": "The brief asks for long sleeves to the wrist.",
+        "source": "text"
+      }
+    ],
+    "colors": [
+      {
+        "id": "c1",
+        "role": "main",
+        "name": "black"
+      }
+    ],
+    "materials": [
+      {
+        "name": "Stretch crepe",
+        "fiber": "95% polyester, 5% elastane",
+        "weight_gsm": null,
+        "stretch_pct": 5.0,
+        "shrinkage_pct": null,
+        "color_id": "c1"
+      }
+    ],
+    "unsupported": [
+      "fitted, \"close to the body\" (block width is fixed)"
+    ]
+  },
+  "requested_model": "claude-sonnet-5-5",
+  "served_model": "claude-sonnet-5-5",
+  "fallback_used": false,
+  "attempts": 1,
+  "usage": {
+    "input_tokens": 634,
+    "output_tokens": 421,
+    "cache_write_tokens": 0,
+    "cache_read_tokens": 2950
+  },
+  "cost_usd": 0.005773,
+  "request_id": "req_011Cid3aoxL81eiwg1G2pM7J",
+  "digest": "c9a0966b136090f779c998b8198ab2829e5eb82832313f0d47e1994f98f861ab"
+}

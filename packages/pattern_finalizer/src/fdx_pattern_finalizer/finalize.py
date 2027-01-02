@@ -99,7 +99,8 @@ def finalize(
                 draft = store.load(did)
             except DraftNotFound:
                 continue
-            reference, spec, ref_source = draft.base, spec or draft.spec, "draft_store"
+            # The current draft is what the designer was given (after any reshape).
+            reference, spec, ref_source = draft.ir, spec or draft.spec, "draft_store"
             break
     report["reference"] = ref_source or "none"
 

@@ -1,0 +1,65 @@
+{
+  "result": {
+    "name": "Peter Pan Puff Top",
+    "description": "A top in lilac with white trim, featuring a Peter Pan collar, two front patch pockets, puff sleeves and a back button closure. Length and sleeve length stay at the block defaults because the brief gives none.",
+    "garment_type": "top",
+    "choices": [
+      {
+        "name": "body_length_mm",
+        "value": 600.0,
+        "reason": "The brief gives no length, so the default is kept.",
+        "source": "default"
+      },
+      {
+        "name": "hem_delta_mm",
+        "value": 0.0,
+        "reason": "The brief says nothing about hem position.",
+        "source": "default"
+      },
+      {
+        "name": "waist_ease_mm",
+        "value": 0.0,
+        "reason": "The brief gives no fit or hem width request.",
+        "source": "default"
+      },
+      {
+        "name": "sleeve_len_mm",
+        "value": 450.0,
+        "reason": "The brief gives no sleeve length, only a puff shape.",
+        "source": "default"
+      }
+    ],
+    "colors": [
+      {
+        "id": "c1",
+        "role": "main",
+        "name": "lilac"
+      },
+      {
+        "id": "c2",
+        "role": "trim",
+        "name": "white"
+      }
+    ],
+    "materials": [],
+    "unsupported": [
+      "\"Peter Pan collar\" (collar is not a parameter)",
+      "\"two patch pockets on the front\" (pockets are not a parameter)",
+      "\"puff sleeves\" (sleeve shape is not a parameter)",
+      "\"Button closure at the back\" (closures are not a parameter)"
+    ]
+  },
+  "requested_model": "claude-sonnet-5-5",
+  "served_model": "claude-sonnet-5-5",
+  "fallback_used": false,
+  "attempts": 1,
+  "usage": {
+    "input_tokens": 610,
+    "output_tokens": 441,
+    "cache_write_tokens": 0,
+    "cache_read_tokens": 2950
+  },
+  "cost_usd": 0.005925,
+  "request_id": "req_011Cid3bbYEaMEh4RXrAEmvL",
+  "digest": "4928cd3396522e868dd8d2186ab50e1a8d0a34ba6d88d608120400c52f59a404"
+}

@@ -1,0 +1,230 @@
+{
+  "$defs": {
+    "ChoiceSource": {
+      "enum": [
+        "text",
+        "image",
+        "default"
+      ],
+      "title": "ChoiceSource",
+      "type": "string"
+    },
+    "ColorChoice": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "description": "A colour id from the colour list, e.g. c1",
+          "title": "Id",
+          "type": "string"
+        },
+        "name": {
+          "description": "A short colour name, e.g. navy",
+          "title": "Name",
+          "type": "string"
+        },
+        "role": {
+          "$ref": "#/$defs/ColorRole"
+        }
+      },
+      "required": [
+        "id",
+        "role",
+        "name"
+      ],
+      "title": "ColorChoice",
+      "type": "object"
+    },
+    "ColorRole": {
+      "enum": [
+        "main",
+        "accent",
+        "lining",
+        "trim",
+        "thread"
+      ],
+      "title": "ColorRole",
+      "type": "string"
+    },
+    "GarmentType": {
+      "enum": [
+        "bodice",
+        "top",
+        "dress",
+        "skirt",
+        "trousers",
+        "jacket",
+        "other"
+      ],
+      "title": "GarmentType",
+      "type": "string"
+    },
+    "MaterialFacts": {
+      "additionalProperties": false,
+      "properties": {
+        "color_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Colour id of this material, or null",
+          "title": "Color Id"
+        },
+        "fiber": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Only if the brief states it, else null",
+          "title": "Fiber"
+        },
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "shrinkage_pct": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Only if the brief states it, else null",
+          "title": "Shrinkage Pct"
+        },
+        "stretch_pct": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Only if the brief states it, else null",
+          "title": "Stretch Pct"
+        },
+        "weight_gsm": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Only if the brief states it, else null",
+          "title": "Weight Gsm"
+        }
+      },
+      "required": [
+        "name",
+        "fiber",
+        "weight_gsm",
+        "stretch_pct",
+        "shrinkage_pct",
+        "color_id"
+      ],
+      "title": "MaterialFacts",
+      "type": "object"
+    },
+    "ParameterChoice": {
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "description": "A parameter name from the parameter table",
+          "title": "Name",
+          "type": "string"
+        },
+        "reason": {
+          "description": "One short sentence: what in the brief led to this value",
+          "title": "Reason",
+          "type": "string"
+        },
+        "source": {
+          "$ref": "#/$defs/ChoiceSource"
+        },
+        "value": {
+          "description": "In the parameter's unit, inside its min and max",
+          "title": "Value",
+          "type": "number"
+        }
+      },
+      "required": [
+        "name",
+        "value",
+        "reason",
+        "source"
+      ],
+      "title": "ParameterChoice",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "choices": {
+      "description": "One entry per parameter in the table",
+      "items": {
+        "$ref": "#/$defs/ParameterChoice"
+      },
+      "title": "Choices",
+      "type": "array"
+    },
+    "colors": {
+      "description": "One entry per colour in the colour list",
+      "items": {
+        "$ref": "#/$defs/ColorChoice"
+      },
+      "title": "Colors",
+      "type": "array"
+    },
+    "description": {
+      "description": "Two or three sentences about the design",
+      "title": "Description",
+      "type": "string"
+    },
+    "garment_type": {
+      "$ref": "#/$defs/GarmentType"
+    },
+    "materials": {
+      "items": {
+        "$ref": "#/$defs/MaterialFacts"
+      },
+      "title": "Materials",
+      "type": "array"
+    },
+    "name": {
+      "description": "Short design name",
+      "title": "Name",
+      "type": "string"
+    },
+    "unsupported": {
+      "description": "Features the brief asks for that the parameters cannot give, e.g. 'V-neck'",
+      "items": {
+        "type": "string"
+      },
+      "title": "Unsupported",
+      "type": "array"
+    }
+  },
+  "required": [
+    "name",
+    "description",
+    "garment_type",
+    "choices",
+    "colors",
+    "materials",
+    "unsupported"
+  ],
+  "title": "IntakeResult",
+  "type": "object"
+}

@@ -1,0 +1,69 @@
+{
+  "result": {
+    "name": "Rust Crepe Midi Skirt",
+    "description": "An A-line midi skirt in rust wool crepe with a side zip and a wide waistband. The bodice block cannot draft a skirt, so the parameters are left at their defaults.",
+    "garment_type": "skirt",
+    "choices": [
+      {
+        "name": "body_length_mm",
+        "value": 600.0,
+        "reason": "The brief describes a skirt, which this bodice length does not affect, so the default is kept.",
+        "source": "default"
+      },
+      {
+        "name": "hem_delta_mm",
+        "value": 0.0,
+        "reason": "The brief does not ask to move the hem.",
+        "source": "default"
+      },
+      {
+        "name": "waist_ease_mm",
+        "value": 0.0,
+        "reason": "The brief does not ask for extra hem width.",
+        "source": "default"
+      },
+      {
+        "name": "sleeve_len_mm",
+        "value": 450.0,
+        "reason": "A skirt has no sleeves, so the default is kept.",
+        "source": "default"
+      }
+    ],
+    "colors": [
+      {
+        "id": "c1",
+        "role": "main",
+        "name": "rust"
+      }
+    ],
+    "materials": [
+      {
+        "name": "wool crepe",
+        "fiber": "wool",
+        "weight_gsm": null,
+        "stretch_pct": null,
+        "shrinkage_pct": null,
+        "color_id": "c1"
+      }
+    ],
+    "unsupported": [
+      "A-line silhouette (block width is fixed)",
+      "side zip (closures are not supported)",
+      "wide waistband (waistband details are not supported)",
+      "midi skirt (the block is a bodice, not a skirt)"
+    ]
+  },
+  "requested_model": "claude-sonnet-5-5",
+  "served_model": "claude-sonnet-5-5",
+  "fallback_used": false,
+  "attempts": 1,
+  "usage": {
+    "input_tokens": 543,
+    "output_tokens": 457,
+    "cache_write_tokens": 0,
+    "cache_read_tokens": 2950
+  },
+  "cost_usd": 0.005951,
+  "request_id": "req_011Cid3bqmzTrxKoS8nNYs8E",
+  "digest": "df0c2d6927703d6766f4e5dc10526b798d54128e4b9bd3a436cbb357c5d4c6f5"
+}

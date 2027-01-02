@@ -9,6 +9,7 @@ dependencies = [
     "fdx-exporters",
     "fdx-pattern-finalizer",
     "fdx-api",
+    "fdx-intake",
 ]
 
 [dependency-groups]
@@ -26,6 +27,7 @@ fdx-roundtrip = { workspace = true }
 fdx-exporters = { workspace = true }
 fdx-pattern-finalizer = { workspace = true }
 fdx-api = { workspace = true }
+fdx-intake = { workspace = true }
 
 [tool.ruff]
 line-length = 100

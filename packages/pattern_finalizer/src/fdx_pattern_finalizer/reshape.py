@@ -130,9 +130,14 @@ def _reshape_piece(piece: Piece, moved: Mapping[str, Pt]) -> Piece:
     def notch_pos(edge_id: str, p: Point) -> Point:
         return _pt(maps[edge_id](_xy(p)))
 
+    # The grainline keeps its direction; its length follows the piece (a shorter sleeve gets a
+    # shorter grainline, so it stays inside).
     g = piece.grainline
-    mid = f(((g.start.x + g.end.x) / 2, (g.start.y + g.end.y) / 2))
-    half = ((g.end.x - g.start.x) / 2, (g.end.y - g.start.y) / 2)
+    s0, e0 = _xy(g.start), _xy(g.end)
+    mid = f(((s0[0] + e0[0]) / 2, (s0[1] + e0[1]) / 2))
+    length0 = math.dist(s0, e0)
+    scale = math.dist(f(s0), f(e0)) / length0 if length0 > 0 else 1.0
+    half = ((e0[0] - s0[0]) / 2 * scale, (e0[1] - s0[1]) / 2 * scale)
     grain = ((mid[0] - half[0], mid[1] - half[1]), (mid[0] + half[0], mid[1] + half[1]))
     return piece.model_copy(
         update={
