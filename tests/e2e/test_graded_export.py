@@ -18,10 +18,14 @@ from ezdxf.filemanagement import read
 from fdx_exporters import (
     check_graded_dxf,
     check_graded_nest,
+    check_nested_pdf,
+    check_print_pdf,
     check_production_dxf,
     grade_table,
     read_rul,
     write_graded_nest,
+    write_nested_pdf,
+    write_print_pdf,
     write_production_dxf,
     write_rul,
 )
@@ -117,3 +121,21 @@ def test_rule_reader_takes_any_separator() -> None:
     assert read_rul(square).rules[3] == [(-10.0, -15.0), (0.0, 0.0), (10.0, 15.0)]
     with pytest.raises(ValueError, match="rule 2 has 2 pairs, expected 3"):
         read_rul(square.replace(b"     10.00,     0.00", b"", 1))
+
+
+@pytest.mark.parametrize("paper", ["a0", "a4"])
+def test_nested_and_per_size_prints(paper: str) -> None:
+    ir, graded, _, _, spec = _files()
+    nested = write_nested_pdf(ir, graded, paper, spec)
+    report = check_nested_pdf(nested, ir, graded, paper)
+    assert report["ok"], report["issues"]
+    assert report["sizes"] == SIZES and report["curve_dev_mm"] <= 0.05
+    text = nested.decode("latin-1")
+    assert "(M \\(sample\\)) Tj" in text and "(Size XS-XL nested) Tj" in text
+    OUT.mkdir(parents=True, exist_ok=True)
+    (OUT / f"nested-{paper}.pdf").write_bytes(nested)
+    for size in ("XS", "XL"):
+        data = write_print_pdf(graded[size], paper, spec)
+        single = check_print_pdf(data, graded[size], paper)
+        assert single["ok"], single["issues"]
+        (OUT / f"{size}-{paper}.pdf").write_bytes(data)
