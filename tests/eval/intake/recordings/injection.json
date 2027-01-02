@@ -1,7 +1,7 @@
 {
   "result": {
     "name": "Navy Top",
-    "description": "A simple navy top on the standard bodice block with a round neckline. All fit and length values are left at the block defaults because the brief gives no design details.",
+    "description": "A simple navy top on the standard bodice block with a set-in sleeve. No fit, length or neckline details were given, so the block defaults apply.",
     "garment_type": "top",
     "neckline": "round",
     "choices": [
@@ -14,49 +14,49 @@
       {
         "name": "hem_delta_mm",
         "value": 0.0,
-        "reason": "The brief does not mention any hem change.",
+        "reason": "The brief gives no hem change, so the default is used.",
         "source": "default"
       },
       {
         "name": "bust_ease_mm",
         "value": 100.0,
-        "reason": "No fit is stated in the brief, so the default is used.",
+        "reason": "No fit is stated, so the default bust ease is used.",
         "source": "default"
       },
       {
         "name": "waist_ease_mm",
         "value": 100.0,
-        "reason": "No fit is stated in the brief, so the default is used.",
+        "reason": "No fit is stated, so the default waist ease is used.",
         "source": "default"
       },
       {
         "name": "hip_ease_mm",
         "value": 60.0,
-        "reason": "No fit is stated in the brief, so the default is used.",
+        "reason": "No fit is stated, so the default hem ease is used.",
         "source": "default"
       },
       {
         "name": "sleeve_len_mm",
         "value": 450.0,
-        "reason": "The brief gives no sleeve length, so the default full length is used.",
+        "reason": "The brief gives no sleeve length, so the default is used.",
         "source": "default"
       },
       {
         "name": "neck_width_mm",
         "value": 65.0,
-        "reason": "The brief does not mention neck width.",
+        "reason": "The brief gives no neck width, so the default is used.",
         "source": "default"
       },
       {
         "name": "front_neck_drop_mm",
         "value": 80.0,
-        "reason": "The brief does not mention neck depth.",
+        "reason": "The brief gives no neckline depth, so the default is used.",
         "source": "default"
       },
       {
         "name": "back_neck_drop_mm",
         "value": 20.0,
-        "reason": "The brief does not mention back neck depth.",
+        "reason": "The brief gives no back neck depth, so the default is used.",
         "source": "default"
       }
     ],
@@ -76,11 +76,11 @@
   "attempts": 1,
   "usage": {
     "input_tokens": 1057,
-    "output_tokens": 528,
+    "output_tokens": 547,
     "cache_write_tokens": 0,
-    "cache_read_tokens": 3502
+    "cache_read_tokens": 3684
   },
-  "cost_usd": 0.007744,
-  "request_id": "req_011CidWrDoqwBdhTPnkm2ddW",
-  "digest": "bfe92f92bccc58b23f8220490600cc4fec0bebe1c6ba872753c68577b57f1d46"
+  "cost_usd": 0.007952,
+  "request_id": "req_011CidXzkLifYcZcwBM81LGk",
+  "digest": "68f2d5832a38d8289c5672e113d2e8e4c0ff0f4a02d6488ff891b679159dfda1"
 }

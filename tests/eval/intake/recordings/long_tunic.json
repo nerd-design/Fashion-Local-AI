@@ -1,62 +1,62 @@
 {
   "result": {
     "name": "Voile Tunic",
-    "description": "A long white tunic reaching mid-thigh, designed to be worn over leggings. It has full-length sleeves and a soft cotton voile feel with a regular round neckline.",
+    "description": "A long tunic reaching mid-thigh, designed to be worn over leggings. It has full-length sleeves and is made in soft white cotton voile.",
     "garment_type": "top",
     "neckline": "round",
     "choices": [
       {
         "name": "body_length_mm",
         "value": 780.0,
-        "reason": "Brief asks for a tunic reaching mid-thigh.",
+        "reason": "Tunic reaching mid-thigh",
         "source": "text"
       },
       {
         "name": "hem_delta_mm",
         "value": 0.0,
-        "reason": "Nothing in the brief moves the hem.",
+        "reason": "Brief says nothing about hem adjustment",
         "source": "default"
       },
       {
         "name": "bust_ease_mm",
         "value": 100.0,
-        "reason": "No fit stated, so regular bust ease.",
+        "reason": "No fit stated, so regular bust ease",
         "source": "default"
       },
       {
         "name": "waist_ease_mm",
         "value": 100.0,
-        "reason": "No fit stated, so regular waist ease.",
+        "reason": "No fit stated, so regular waist ease",
         "source": "default"
       },
       {
         "name": "hip_ease_mm",
         "value": 60.0,
-        "reason": "No fit stated, so regular hem ease.",
+        "reason": "No fit stated, so regular hem ease",
         "source": "default"
       },
       {
         "name": "sleeve_len_mm",
         "value": 450.0,
-        "reason": "Brief asks for full-length sleeves.",
+        "reason": "Full-length sleeves requested",
         "source": "text"
       },
       {
         "name": "neck_width_mm",
         "value": 65.0,
-        "reason": "No neck width mentioned.",
+        "reason": "No neckline stated, so default width",
         "source": "default"
       },
       {
         "name": "front_neck_drop_mm",
         "value": 80.0,
-        "reason": "No neckline stated, so default round neck depth.",
+        "reason": "No neckline stated, so default depth",
         "source": "default"
       },
       {
         "name": "back_neck_drop_mm",
         "value": 20.0,
-        "reason": "No back neckline mentioned.",
+        "reason": "No neckline stated, so default back depth",
         "source": "default"
       }
     ],
@@ -85,11 +85,11 @@
   "attempts": 1,
   "usage": {
     "input_tokens": 1019,
-    "output_tokens": 590,
+    "output_tokens": 567,
     "cache_write_tokens": 0,
-    "cache_read_tokens": 3502
+    "cache_read_tokens": 3684
   },
-  "cost_usd": 0.008288,
-  "request_id": "req_011CidWpspXxhxQya76M93Tv",
-  "digest": "f78e49f0077ba3c4fcba32422e2e8e9587042bf7c957cbe9453dfc7d78bb1584"
+  "cost_usd": 0.008076,
+  "request_id": "req_011CidXyJaPpdQ4T6aWC4qZz",
+  "digest": "2b50fce57a7aa6f7d62276060f8e1f602c299c71c3b4be9d1dc31184f6f1666a"
 }

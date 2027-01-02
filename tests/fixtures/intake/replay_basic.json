@@ -1,7 +1,7 @@
 {
   "result": {
-    "name": "Navy Boxy Crop Top",
-    "description": "A cropped, boxy summer top in navy cotton poplin with short sleeves ending above the elbow. The hem sits at the high hip with a little extra room so it drapes straight. Lined in ecru.",
+    "name": "Navy Poplin Cropped Boxy Top",
+    "description": "A cropped, boxy summer top in navy cotton poplin with short sleeves ending above the elbow. The hem sits at the high hip with a little extra room so it hangs straight. Lined in ecru.",
     "garment_type": "top",
     "neckline": "round",
     "choices": [
@@ -14,49 +14,49 @@
       {
         "name": "hem_delta_mm",
         "value": 0.0,
-        "reason": "The brief does not ask for a hem shift.",
+        "reason": "Nothing in the brief moves the drafted hem.",
         "source": "default"
       },
       {
         "name": "bust_ease_mm",
-        "value": 220.0,
-        "reason": "The brief calls the top boxy, which means 200-250 bust ease.",
+        "value": 225.0,
+        "reason": "The brief calls the top boxy, which means bust ease of 200-250.",
         "source": "text"
       },
       {
         "name": "waist_ease_mm",
         "value": 290.0,
-        "reason": "Boxy fit means 280-300 waist ease.",
+        "reason": "The brief calls the top boxy, which means waist ease of 280-300.",
         "source": "text"
       },
       {
         "name": "hip_ease_mm",
         "value": 210.0,
-        "reason": "Boxy hip ease is 160-220, and the extra hem room puts it near the top of that range.",
+        "reason": "Boxy hip ease is 160-220, and a little extra room at the hem raises it toward the top of that range.",
         "source": "text"
       },
       {
         "name": "sleeve_len_mm",
         "value": 200.0,
-        "reason": "Short sleeves ending above the elbow, between short (150) and elbow (250).",
+        "reason": "Short sleeves ending above the elbow sit between 150 (short) and 250 (elbow).",
         "source": "text"
       },
       {
         "name": "neck_width_mm",
         "value": 65.0,
-        "reason": "The brief says nothing about neck width.",
+        "reason": "The brief does not mention the neck width.",
         "source": "default"
       },
       {
         "name": "front_neck_drop_mm",
         "value": 80.0,
-        "reason": "The brief states no neckline, so the round default applies.",
+        "reason": "The brief does not mention a neckline, so the round default applies.",
         "source": "default"
       },
       {
         "name": "back_neck_drop_mm",
         "value": 20.0,
-        "reason": "The brief says nothing about the back neck.",
+        "reason": "The brief does not mention a neckline, so the round default applies.",
         "source": "default"
       }
     ],
@@ -98,11 +98,11 @@
   "attempts": 1,
   "usage": {
     "input_tokens": 3337,
-    "output_tokens": 744,
+    "output_tokens": 776,
     "cache_write_tokens": 0,
-    "cache_read_tokens": 3502
+    "cache_read_tokens": 3684
   },
-  "cost_usd": 0.014464,
-  "request_id": "req_011CidWtJoXxHgLn6djnGEoR",
-  "digest": "12d4c06045e7ec99510f3fdb6ff43471572b9ed8e4327cb0ff04dbb1d2ac8b73"
+  "cost_usd": 0.014802,
+  "request_id": "req_011CidY3mdSfjPPUbNV5mXuF",
+  "digest": "7c76e2473e04f489fe23f5c4eb3cbf9345e2e0c22f4e327e9d66b4ee44ea43b2"
 }

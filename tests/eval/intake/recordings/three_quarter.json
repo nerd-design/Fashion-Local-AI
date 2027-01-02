@@ -1,62 +1,62 @@
 {
   "result": {
     "name": "Mustard Waist Top",
-    "description": "A short top that ends at the natural waist with three-quarter sleeves. Made in mustard yellow viscose twill with a regular fit and a round neckline.",
+    "description": "A short bodice top ending at the natural waist with three-quarter sleeves. Cut in mustard yellow viscose twill with a regular fit and a round neckline.",
     "garment_type": "top",
     "neckline": "round",
     "choices": [
       {
         "name": "body_length_mm",
         "value": 480.0,
-        "reason": "The brief asks for a short top ending at the natural waist, so the shortest length is used.",
+        "reason": "Brief asks for a short top ending at the natural waist.",
         "source": "text"
       },
       {
         "name": "hem_delta_mm",
         "value": 0.0,
-        "reason": "The brief says nothing about moving the hem.",
+        "reason": "Nothing in the brief moves the hem.",
         "source": "default"
       },
       {
         "name": "bust_ease_mm",
         "value": 100.0,
-        "reason": "No fit is stated, so the default bust ease is used.",
+        "reason": "No fit stated, so regular bust ease.",
         "source": "default"
       },
       {
         "name": "waist_ease_mm",
         "value": 100.0,
-        "reason": "No fit is stated, so the default waist ease is used.",
+        "reason": "No fit stated, so regular waist ease.",
         "source": "default"
       },
       {
         "name": "hip_ease_mm",
         "value": 60.0,
-        "reason": "No fit is stated, so the default hem ease is used.",
+        "reason": "No fit stated, so regular hem ease.",
         "source": "default"
       },
       {
         "name": "sleeve_len_mm",
         "value": 330.0,
-        "reason": "The brief asks for three-quarter sleeves.",
+        "reason": "Brief asks for three-quarter sleeves.",
         "source": "text"
       },
       {
         "name": "neck_width_mm",
         "value": 65.0,
-        "reason": "The brief says nothing about neck width.",
+        "reason": "No neck width stated.",
         "source": "default"
       },
       {
         "name": "front_neck_drop_mm",
         "value": 80.0,
-        "reason": "No neckline is stated, so the default round neck depth is used.",
+        "reason": "No neckline stated, so the round default.",
         "source": "default"
       },
       {
         "name": "back_neck_drop_mm",
         "value": 20.0,
-        "reason": "The brief says nothing about the back neck.",
+        "reason": "No neckline stated, so the round default.",
         "source": "default"
       }
     ],
@@ -85,11 +85,11 @@
   "attempts": 1,
   "usage": {
     "input_tokens": 1012,
-    "output_tokens": 618,
+    "output_tokens": 590,
     "cache_write_tokens": 0,
-    "cache_read_tokens": 3502
+    "cache_read_tokens": 3684
   },
-  "cost_usd": 0.008554,
-  "request_id": "req_011CidWqA1chX5EgucZBMEfq",
-  "digest": "58a18cc3307a6c064c5b23341311c0f39570804a46a416b37160ac49e89b18c3"
+  "cost_usd": 0.008292,
+  "request_id": "req_011CidXyb5aTE8EG1BPPygbB",
+  "digest": "0432747b6a0ea6e5a20785f345a93f7ecc46ea5cea952d8dcf844b1cc96fd8d5"
 }

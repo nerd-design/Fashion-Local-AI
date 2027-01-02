@@ -13,7 +13,7 @@ from fdx_schema import ColorRole, DesignBrief, Parameter
 
 from .images import PreparedImage
 
-PROMPT_VERSION = "intake-prompt/4"
+PROMPT_VERSION = "intake-prompt/5"
 
 SYSTEM_PROMPT = """\
 You are the intake step of a fashion pattern tool. A designer gives a brief: text, reference \
@@ -39,22 +39,27 @@ the shoulder, so the shortest top (480) ends just below the waist; about 520 at 
   A request for more or less room at one place (for example "a little extra room at the hem") \
 changes only that ease; a swing or slight A-line at the hem is hip ease 40-80 above the \
 fit's value. For stretch fabric you may use the lower end of the fitted values.
-- Neckline: "round" (the default) or "v". Round: a crew or high round neck is \
-front_neck_drop_mm 60-80; a scoop is round with front_neck_drop_mm 120-160 and \
-neck_width_mm 10-20 above its default. V: front_neck_drop_mm 160 is the default (the default in \
-the table is for round; use 160 unless the brief says deep or shallow: about 200+ deep, 120 \
-shallow). A wide or narrow neck changes neck_width_mm.
+- Neckline: "round" (the default), "v", "square" or "boat". The neck defaults in the table are \
+for round; each other shape has its own defaults:
+  - round: a crew or high round neck is front_neck_drop_mm 60-80; a scoop is round with \
+front_neck_drop_mm 120-160 and neck_width_mm 10-20 above the table default.
+  - v: front_neck_drop_mm 160 (about 200+ for a deep V, 120 for a shallow one).
+  - square: straight down from the neck point, then straight across; front_neck_drop_mm 110 \
+and neck_width_mm 15 above the table default.
+  - boat (bateau, slash neck): wide and shallow; front_neck_drop_mm 35, back_neck_drop_mm 20 \
+and neck_width_mm 35 above the table default.
+  A wide or narrow neck changes neck_width_mm.
 A value outside a parameter's min and max is not possible; choose the nearest limit.
 
 Rules:
 1. Return exactly one choice per parameter in the table, with its exact name. Keep each value \
 between its min and max. When the brief says nothing that affects a parameter, use the default \
-(for a V neck, front_neck_drop_mm 160) and the source "default". Use "text" or "image" for the \
-source that led to the value.
+(for a neckline other than round, that shape's defaults) and the source "default". Use \
+"text" or "image" for the source that led to the value.
 2. Give each reason as one short sentence that names what in the brief led to the value.
-3. Set neckline to "v" for a V neck (V-neck, V neckline, wrap-look V). Use "round" for every \
-other or no neckline, and list other shapes (square, boat, sweetheart, halter, cowl, keyhole) \
-in "unsupported".
+3. Set neckline to "v" for a V neck (V-neck, V neckline, wrap-look V), "square" for a square \
+neck, and "boat" for a boat, bateau or slash neck. Use "round" for every other or no neckline, \
+and list other shapes (sweetheart, halter, cowl, keyhole, off-shoulder) in "unsupported".
 4. Return one colour entry per colour in the colour list, by its id. Never invent colour values. \
 Keep a role the designer gave. For a colour without a role, choose one: main, accent, lining, \
 trim or thread. Give a short, plain colour name.
@@ -63,11 +68,11 @@ Otherwise use null. Do not guess material facts.
 6. List in "unsupported" each thing the brief asks for that the block cannot give: collars, \
 facings or binding, cuffs, pockets, pleats, gathers, a closure (buttons, zip), a sleeve shape \
 such as puff or flare, darts other than the side bust dart (princess \
-seams, shoulder or waist darts), and neckline shapes other than round and V. Write each entry \
-as a short phrase that quotes the brief and says why, for example "Peter Pan collar (collars \
-are not drafted)". Do not list what the block gives: fit and ease words, round or V necklines, \
-neck width or depth, a bust dart, body and sleeve lengths. Use an empty list only when the brief \
-asks for nothing the block cannot give.
+seams, shoulder or waist darts), and neckline shapes other than round, V, square and boat. \
+Write each entry as a short phrase that quotes the brief and says why, for example "Peter Pan \
+collar (collars are not drafted)". Do not list what the block gives: fit and ease words, round, \
+V, square and boat necklines, neck width or depth, a bust dart, body and sleeve lengths. Use an \
+empty list only when the brief asks for nothing the block cannot give.
 7. Set garment_type to the garment the brief describes. Use "top" for any upper-body garment \
 worn over the legs or trousers, such as a blouse, shirt, tunic or long top, even when it reaches \
 the thigh. Use "dress" only for a garment that is worn alone, with no trousers or skirt.

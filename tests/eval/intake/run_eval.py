@@ -31,7 +31,7 @@ from fdx_pattern_finalizer.draft import run_draft
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
 RECORDINGS = HERE / "recordings"
-PASS_NEEDED = 12
+PASS_NEEDED = 14
 
 
 @dataclass

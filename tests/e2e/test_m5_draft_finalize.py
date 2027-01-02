@@ -1,4 +1,4 @@
-"""M5.5: `fdx draft` -> `fdx finalize` on the measured block, at three sizes and both necklines.
+"""M5.5: `fdx draft` -> `fdx finalize` on the measured block, at three sizes and every neckline.
 
 Replays the recorded eval answers (no network). Artifacts: ``artifacts/m5-e2e/<timestamp>/``
 (draft and finalize files per size and neckline, plus ``summary.json``).
@@ -20,8 +20,8 @@ ROOT = Path(__file__).resolve().parents[2]
 EVAL = ROOT / "tests/eval/intake"
 OUT = ROOT / "artifacts" / "m5-e2e" / datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ")
 SUMMARY: dict[str, dict[str, object]] = {}
-# Recorded answers: "plain" chose a round neck, "v_neck" a V neck.
-NECKLINES = {"round": "plain", "v": "v_neck"}
+# Recorded answers, one per neckline the model chose.
+NECKLINES = {"round": "plain", "v": "v_neck", "square": "square_neck", "boat": "boat_neck"}
 
 
 @pytest.fixture
