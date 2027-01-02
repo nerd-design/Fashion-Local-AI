@@ -1,8 +1,9 @@
 """Production DXF in the AAMA / ASTM D6673 layer convention (rules: ``packages/exporters/AAMA.md``).
 
 One BLOCK per piece, geometry in IR millimetres, one INSERT per block at (0, 0). Numeric layers:
-1 cut line + piece text, 4 notches (LINE from the cut line inward), 7 grain, 8 internal lines,
-13 drill points, 14 sew line, 19 file text.
+1 cut line + piece text, 2 / 3 grade points, 4 notches (LINE from the cut line inward), 5 rule
+numbers and grade reference line, 7 grain, 8 internal lines, 13 drill points, 14 sew line,
+19 file text.
 """
 
 from __future__ import annotations
@@ -11,7 +12,7 @@ import io
 import math
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, field
-from typing import Any, Literal
+from typing import TYPE_CHECKING, Any, Literal
 
 from ezdxf._options import options as ezdxf_options
 from ezdxf.document import CREATED_BY_EZDXF, Drawing
@@ -25,11 +26,15 @@ from fdx_schema import Contour, GarmentSpec, PatternIR, Piece
 from fdx_schema import curves as K
 from fdx_schema import rtvc as C
 
+if TYPE_CHECKING:
+    from .grading import GradeTable
+
 Profile = Literal["aama", "astm"]
 VERSIONS: dict[Profile, tuple[str, str]] = {"aama": ("R12", "AC1009"), "astm": ("R2000", "AC1015")}
 
 L_CUT, L_NOTCH, L_GRAIN, L_INTERNAL, L_DRILL, L_SEW, L_TEXT = "1", "4", "7", "8", "13", "14", "19"
 PIECE_LAYERS = {L_CUT, L_NOTCH, "6", L_GRAIN, L_INTERNAL, "11", L_DRILL, L_SEW, "15"}
+GRADE_LAYERS = {"2", "3", "5"}  # grade points (turn, curve) and rule numbers
 TEXT_HEIGHT_MM = 2.5
 LINE_PITCH_MM = 4.0
 ON_BOUNDARY_MM = 0.01
@@ -59,9 +64,11 @@ def _ray_hit(p: G.Pt, d: G.Pt, ring: Sequence[G.Pt]) -> G.Pt | None:
     return None if best is None else (p[0] + best * d[0], p[1] + best * d[1])
 
 
-def notch_lines(piece: Piece) -> list[tuple[G.Pt, G.Pt]]:
-    """Each IR notch (on the sew line) projected outward to the cut line, then drawn inward."""
-    boundary = _ring(piece.cut_line) if piece.cut_line else None
+def notch_lines(piece: Piece, boundary: Sequence[G.Pt] | None = None) -> list[tuple[G.Pt, G.Pt]]:
+    """Each IR notch (on the sew line) projected outward to the cut line (or the written
+    ``boundary``), then drawn inward."""
+    if boundary is None and piece.cut_line:
+        boundary = _ring(piece.cut_line)
     out = []
     for n in piece.notches:
         p, q = notch_segment(piece, n)
@@ -84,10 +91,14 @@ def piece_text(piece: Piece, design_id: str, spec: GarmentSpec | None) -> list[s
     return lines
 
 
-def file_text(ir: PatternIR, spec: GarmentSpec | None) -> list[str]:
+def file_text(ir: PatternIR, spec: GarmentSpec | None, rule_table: str | None = None) -> list[str]:
     lines = []
     if spec is not None:
         lines += [f"Style Name: {spec.name}", f"Sample Size: {spec.size.label}"]
+    elif ir.grading is not None:
+        lines.append(f"Sample Size: {ir.grading.sample}")
+    if rule_table is not None:
+        lines.append(f"Grade Rule Table: {rule_table}")
     return lines + ["Units: METRIC", f"Annotation: {ir.design_id}", "Author: fdx"]
 
 
@@ -105,51 +116,94 @@ def _texts(blk: Any, lines: Iterable[str], at: G.Pt, layer: str) -> None:
         e.set_placement((at[0], at[1] - i * LINE_PITCH_MM))
 
 
-def build_production_dxf(
-    ir: PatternIR, profile: Profile = "aama", spec: GarmentSpec | None = None
-) -> Drawing:
-    version = VERSIONS[profile][0]
-    doc = Drawing.new(version)  # unlike ezdxf.new(): no $INSUNITS, which R12 cannot store
+def new_doc(profile: Profile, graded: bool = False) -> Drawing:
+    doc = Drawing.new(VERSIONS[profile][0])  # unlike ezdxf.new(): no $INSUNITS, R12 lacks it
     doc.ezdxf_metadata()[CREATED_BY_EZDXF] = "fdx"
-    lw = profile != "aama"
-    if lw:
+    if profile != "aama":
         doc.header["$INSUNITS"] = C.DXF_INSUNITS_MM
         doc.header["$MEASUREMENT"] = 1
-    for name in sorted({*PIECE_LAYERS, L_TEXT}, key=int):
+    for name in sorted({*PIECE_LAYERS, *(GRADE_LAYERS if graded else ()), L_TEXT}, key=int):
         doc.layers.add(name, color=7)
     doc.header["$CLAYER"] = L_CUT
-    msp = doc.modelspace()
-    for p in ir.pieces:
-        blk = doc.blocks.new(p.name, base_point=(0, 0))
-        boundary = p.cut_line or p.outline
-        _poly(blk, _ring(boundary), True, L_CUT, lw)
-        _poly(blk, _ring(p.outline), True, L_SEW, lw)
-        for il in p.internal_lines:
-            _poly(blk, [(q.x, q.y) for q in il.line.points], il.line.closed, L_INTERNAL, lw)
-        for a, b in notch_lines(p):
-            blk.add_line(a, b, dxfattribs={"layer": L_NOTCH})
-        g = p.grainline
-        blk.add_line((g.start.x, g.start.y), (g.end.x, g.end.y), dxfattribs={"layer": L_GRAIN})
-        for d in p.drill_holes:
-            blk.add_point((d.x, d.y), dxfattribs={"layer": L_DRILL})
-        at = (
-            (p.labels[0].position.x, p.labels[0].position.y - 20)
-            if p.labels
-            else G.centroid(_ring(p.outline))
-        )
-        _texts(blk, piece_text(p, ir.design_id, spec), at, L_CUT)
-        msp.add_blockref(p.name, (0, 0), dxfattribs={"layer": L_CUT})
-    x0, _, _, y1 = frame(ir)
-    lines = file_text(ir, spec)
-    _texts(msp, lines, (x0, y1 + LINE_PITCH_MM * len(lines)), L_TEXT)
     return doc
 
 
-def write_production_dxf(
-    ir: PatternIR, profile: Profile = "aama", spec: GarmentSpec | None = None
-) -> bytes:
+def draw_piece(
+    doc: Drawing,
+    p: Piece,
+    design_id: str,
+    spec: GarmentSpec | None,
+    lw: bool,
+    block: str | None = None,
+    cut: Sequence[G.Pt] | None = None,
+    sew: Sequence[G.Pt] | None = None,
+    notches: bool = True,
+    extra_text: Sequence[str] = (),
+) -> BlockLayout:
+    """One piece block and its INSERT at (0, 0). ``cut`` / ``sew`` override the flattened
+    rings (graded output uses vertices shared by every size)."""
+    name = block or p.name
+    blk = doc.blocks.new(name, base_point=(0, 0))
+    _poly(blk, cut or _ring(p.cut_line or p.outline), True, L_CUT, lw)
+    _poly(blk, sew or _ring(p.outline), True, L_SEW, lw)
+    for il in p.internal_lines:
+        _poly(blk, [(q.x, q.y) for q in il.line.points], il.line.closed, L_INTERNAL, lw)
+    if notches:
+        for a, b in notch_lines(p, cut if p.cut_line else None):
+            blk.add_line(a, b, dxfattribs={"layer": L_NOTCH})
+    g = p.grainline
+    blk.add_line((g.start.x, g.start.y), (g.end.x, g.end.y), dxfattribs={"layer": L_GRAIN})
+    for d in p.drill_holes:
+        blk.add_point((d.x, d.y), dxfattribs={"layer": L_DRILL})
+    at = (
+        (p.labels[0].position.x, p.labels[0].position.y - 20)
+        if p.labels
+        else G.centroid(_ring(p.outline))
+    )
+    text = piece_text(p, design_id, spec)
+    _texts(blk, text[:1] + list(extra_text) + text[1:], at, L_CUT)
+    doc.modelspace().add_blockref(name, (0, 0), dxfattribs={"layer": L_CUT})
+    return blk
+
+
+def draw_file_text(
+    doc: Drawing, ir: PatternIR, spec: GarmentSpec | None, rule_table: str | None = None
+) -> None:
+    x0, _, _, y1 = frame(ir)
+    lines = file_text(ir, spec, rule_table)
+    _texts(doc.modelspace(), lines, (x0, y1 + LINE_PITCH_MM * len(lines)), L_TEXT)
+
+
+def build_production_dxf(
+    ir: PatternIR,
+    profile: Profile = "aama",
+    spec: GarmentSpec | None = None,
+    table: GradeTable | None = None,
+) -> Drawing:
+    """With a grade table: grade points and rule numbers on every vertex (see ``grading``)."""
+    from .grading import draw_grade_points
+
+    doc = new_doc(profile, table is not None)
+    for p in ir.pieces:
+        gp = table.pieces[p.name] if table is not None else None
+        sample = table.sample if table is not None else ""
+        blk = draw_piece(
+            doc,
+            p,
+            ir.design_id,
+            spec,
+            profile != "aama",
+            cut=gp.cut[sample] if gp else None,
+            sew=gp.sew[sample] if gp else None,
+        )
+        if gp is not None:
+            draw_grade_points(blk, gp, sample)
+    draw_file_text(doc, ir, spec, table.name if table is not None else None)
+    return doc
+
+
+def write_doc(doc: Drawing) -> bytes:
     """Deterministic bytes: fixed header timestamps and GUIDs."""
-    doc = build_production_dxf(ir, profile, spec)
     stream = io.StringIO()
     previous = ezdxf_options.write_fixed_meta_data_for_testing
     ezdxf_options.write_fixed_meta_data_for_testing = True
@@ -158,6 +212,15 @@ def write_production_dxf(
     finally:
         ezdxf_options.write_fixed_meta_data_for_testing = previous
     return stream.getvalue().encode(ENCODING, errors="dxfreplace")
+
+
+def write_production_dxf(
+    ir: PatternIR,
+    profile: Profile = "aama",
+    spec: GarmentSpec | None = None,
+    table: GradeTable | None = None,
+) -> bytes:
+    return write_doc(build_production_dxf(ir, profile, spec, table))
 
 
 # ---------------------------------------------------------------- reader
@@ -283,7 +346,7 @@ def _check_piece(
 ) -> dict[str, float]:
     dev: dict[str, float] = {}
     name = p.name
-    if bad := sorted(set(f.layers) - PIECE_LAYERS):
+    if bad := sorted(set(f.layers) - PIECE_LAYERS - GRADE_LAYERS):
         issues.append(f"{name}: entities on layers {bad}")
     if len(f.boundaries) != 1 or f.open_boundaries:
         issues.append(f"{name}: needs exactly one closed layer-1 boundary")

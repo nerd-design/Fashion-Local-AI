@@ -88,3 +88,25 @@ Reference set: [`tests/fixtures/grading/`](../../tests/fixtures/grading/) holds 
 table from the guide (`gerber_example.rul`) and a hand-made square piece (`square.rul` +
 `square.dxf`, three sizes). Both were written by hand from the rules above; no CAD export is
 available, so they test our reader, not CAD compatibility. A real CAD import stays a user check.
+
+### Graded writer (task M6.3)
+
+`fdx_exporters.grading`. `fdx finalize` writes, for a pattern with grade rules:
+
+| File | Content |
+|---|---|
+| `<stem>.aama.dxf`, `<stem>.astm.dxf` | Sample pieces plus grade points: every cut-line and sew-line vertex (layer 2 at a corner or segment joint, else 3) and every internal-line vertex, each with `# n` on layer 5; notches have `# n` on layer 4 at the cut-line end; drill points have `# n` on layer 5. One layer 5 reference line per piece, horizontal. File text adds `Grade Rule Table: <stem>`. |
+| `<stem>.rul` | The rule table: metric, 2 decimals, rule 1 is all zeros, equal rules share a number. A curve point (layer 3) also takes an existing rule within 0.05 mm in every size. |
+| `<stem>.astm-nest.dxf` | ASTM graded nest: block `<piece>_<size>` per size with `Size Name:`; only the sample block has notches. |
+
+How vertices match across sizes:
+
+1. Sew line: every size has the same segments, so each is flattened at the same curve parameters.
+2. Cut line: it is an offset, and its segments differ per size. The writer matches corners
+   (a turn over 20° measured over 1 mm of arc) in ring order, and points between two corners by
+   the fraction of arc length. It takes the vertices of every size, so each size's kinks get a point.
+   A different corner count per size stops the export with a clear message.
+3. Notches: the rule moves the notch point on the cut line; CAD tools redraw its direction.
+
+The checker regrades every size from the DXF and `.rul` (point + rule, as a CAD tool does) and
+compares it with the graded IR: 0.1 mm limit, ~0.05 mm measured on the 5-size bodice.
