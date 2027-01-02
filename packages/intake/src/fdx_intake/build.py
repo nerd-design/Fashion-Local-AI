@@ -21,6 +21,7 @@ from fdx_schema import (
     MeasurementName,
     Parameter,
     Size,
+    Style,
     TextSource,
     UrlSource,
     new_design_id,
@@ -35,8 +36,7 @@ from .prompt import ColorEntry, colors_from_brief
 SUPPORTED_GARMENTS = frozenset({GarmentType.BODICE, GarmentType.TOP})
 
 M = MeasurementName
-# A simple size table for the block (not a graded standard). front_length and sleeve_length drive
-# the draft; the others are stored in the spec for later milestones.
+# A simple size table for the block (not a graded standard); see packages/roundtrip/BLOCK.md.
 SIZE_TABLE: dict[str, dict[MeasurementName, float]] = {
     label: {
         M.BUST: 900.0 + 40.0 * step,
@@ -46,6 +46,10 @@ SIZE_TABLE: dict[str, dict[MeasurementName, float]] = {
         M.BACK_LENGTH: 420.0 + 10.0 * step,
         M.SHOULDER: 125.0 + 5.0 * step,
         M.SLEEVE_LENGTH: 450.0 + 10.0 * step,
+        M.HIGH_BUST: 850.0 + 40.0 * step,
+        M.NECK: 360.0 + 10.0 * step,
+        M.BICEP: 290.0 + 10.0 * step,
+        M.WRIST: 160.0 + 5.0 * step,
     }
     for label, step in (("XS", -2), ("S", -1), ("M", 0), ("L", 1), ("XL", 2))
 }
@@ -275,6 +279,7 @@ def build_spec(
             ImageRef(uri=str(Path(img.path.name)), sha256=img.sha256, role=img.role)
             for img in images
         ],
+        style=Style(neckline=result.neckline),
         seam_allowance_mm=brief.seam_allowance_mm,
     )
     return IntakeBuild(spec, values, choices, out_colors, list(result.unsupported), notes)

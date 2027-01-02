@@ -1,31 +1,62 @@
 {
   "result": {
-    "name": "Rust Crepe Midi Skirt",
-    "description": "An A-line midi skirt in rust wool crepe with a side zip and a wide waistband. The bodice block cannot draft a skirt, so the parameters are left at their defaults.",
+    "name": "Rust A-line midi skirt",
+    "description": "An A-line midi skirt in rust wool crepe with a wide waistband and a side zip. The block can only give a bodice, so the skirt shape is approximated with a flared hem ease.",
     "garment_type": "skirt",
+    "neckline": "round",
     "choices": [
       {
         "name": "body_length_mm",
         "value": 600.0,
-        "reason": "The brief describes a skirt, which this bodice length does not affect, so the default is kept.",
+        "reason": "The brief does not set a length for the bodice block, so the default is kept.",
         "source": "default"
       },
       {
         "name": "hem_delta_mm",
         "value": 0.0,
-        "reason": "The brief does not ask to move the hem.",
+        "reason": "Nothing in the brief moves the hem.",
+        "source": "default"
+      },
+      {
+        "name": "bust_ease_mm",
+        "value": 100.0,
+        "reason": "No fit is stated for the bust.",
         "source": "default"
       },
       {
         "name": "waist_ease_mm",
-        "value": 0.0,
-        "reason": "The brief does not ask for extra hem width.",
+        "value": 100.0,
+        "reason": "No fit is stated for the waist.",
         "source": "default"
+      },
+      {
+        "name": "hip_ease_mm",
+        "value": 120.0,
+        "reason": "A-line shape in the brief calls for extra ease at the hem.",
+        "source": "text"
       },
       {
         "name": "sleeve_len_mm",
         "value": 450.0,
-        "reason": "A skirt has no sleeves, so the default is kept.",
+        "reason": "The brief has no sleeves, so the default is kept.",
+        "source": "default"
+      },
+      {
+        "name": "neck_width_mm",
+        "value": 65.0,
+        "reason": "No neckline is mentioned.",
+        "source": "default"
+      },
+      {
+        "name": "front_neck_drop_mm",
+        "value": 80.0,
+        "reason": "No neckline is mentioned.",
+        "source": "default"
+      },
+      {
+        "name": "back_neck_drop_mm",
+        "value": 20.0,
+        "reason": "No neckline is mentioned.",
         "source": "default"
       }
     ],
@@ -39,7 +70,7 @@
     "materials": [
       {
         "name": "wool crepe",
-        "fiber": "wool",
+        "fiber": null,
         "weight_gsm": null,
         "stretch_pct": null,
         "shrinkage_pct": null,
@@ -47,10 +78,9 @@
       }
     ],
     "unsupported": [
-      "A-line silhouette (block width is fixed)",
-      "side zip (closures are not supported)",
-      "wide waistband (waistband details are not supported)",
-      "midi skirt (the block is a bodice, not a skirt)"
+      "midi skirt (the block is a bodice and does not draft skirts)",
+      "side zip (closures are not drafted)",
+      "wide waistband (waistbands are not drafted)"
     ]
   },
   "requested_model": "claude-sonnet-5-5",
@@ -58,12 +88,12 @@
   "fallback_used": false,
   "attempts": 1,
   "usage": {
-    "input_tokens": 543,
-    "output_tokens": 457,
+    "input_tokens": 1005,
+    "output_tokens": 674,
     "cache_write_tokens": 0,
-    "cache_read_tokens": 2950
+    "cache_read_tokens": 3502
   },
-  "cost_usd": 0.005951,
-  "request_id": "req_011Cid3bqmzTrxKoS8nNYs8E",
-  "digest": "df0c2d6927703d6766f4e5dc10526b798d54128e4b9bd3a436cbb357c5d4c6f5"
+  "cost_usd": 0.0091,
+  "request_id": "req_011CidWqvHtoc6rhKzvL9A1D",
+  "digest": "c869e760d10ede4e49c16faf6b15b81530cbaf3900288be180669246ec505855"
 }

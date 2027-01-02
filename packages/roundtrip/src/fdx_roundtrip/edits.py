@@ -10,6 +10,7 @@ from typing import Any
 
 from fdx_schema import Contour, CubicSeg, LineSeg, PatternIR, Point
 from fdx_schema import curves as K
+from fdx_schema import darts as D
 
 Edit = Callable[[PatternIR], PatternIR]
 SHIFT_MM = 5.0
@@ -96,7 +97,7 @@ def _redraw_edge(
             x, y = K.point_at(new, s)
             n = n.model_copy(update={"position": Point(x=x, y=y)})
         notches.append(n)
-    cut = outline.offset(p.seam_allowance_mm) if p.cut_line is not None else None
+    cut = D.cut_line(outline, p.seam_allowance_mm, p.internal_lines) if p.cut_line else None
     piece_new = p.model_copy(update={"outline": outline, "cut_line": cut, "notches": notches})
     pieces = [piece_new if q.name == piece else q for q in ir.pieces]
     return PatternIR.model_validate(ir.model_copy(update={"pieces": pieces}).model_dump())
@@ -157,6 +158,65 @@ def _reshape_cap_same_length(ir: PatternIR) -> PatternIR:
     return _redraw_edge(ir, "SLEEVE", "sleeve.cap_back", redraw)
 
 
+NECK_SHIFT_MM = 6.0
+DART_POINT_SHIFT_MM = 10.0
+
+
+def _move_corner(ir: PatternIR, piece: str, edge_id: str, d: K.Pt) -> PatternIR:
+    """Move the corner where ``edge_id`` starts by ``d``, with the curve handles next to it
+    (the rest of each curve keeps its shape); the cut line is redrawn."""
+    p = ir.piece(piece)
+    segs = list(p.outline.segments)
+    i = next(k for k, s in enumerate(segs) if s.edge_id == edge_id)
+    prev = segs[i - 1]
+
+    def mv(q: Point) -> Point:
+        return Point(x=q.x + d[0], y=q.y + d[1])
+
+    up: dict[str, Point] = {"end": mv(prev.end)}
+    if isinstance(prev, CubicSeg):
+        up["c2"] = mv(prev.c2)
+    segs[i - 1] = prev.model_copy(update=up)
+    cur = segs[i]
+    up = {"start": mv(cur.start)}
+    if isinstance(cur, CubicSeg):
+        up["c1"] = mv(cur.c1)
+    segs[i] = cur.model_copy(update=up)
+    outline = Contour(segments=segs)
+    cut = D.cut_line(outline, p.seam_allowance_mm, p.internal_lines) if p.cut_line else None
+    new = p.model_copy(update={"outline": outline, "cut_line": cut})
+    pieces = [new if q.name == piece else q for q in ir.pieces]
+    return PatternIR.model_validate(ir.model_copy(update={"pieces": pieces}).model_dump())
+
+
+def _narrow_front_shoulder(ir: PatternIR) -> PatternIR:
+    """V7: slide the FRONT neck point 6 mm along the shoulder (the BACK is not changed): the
+    shoulder seam no longer matches."""
+    top = ir.piece("FRONT").outline.edge("front.top")
+    a, b = top[0].start, top[-1].end
+    n = ((a.x - b.x) ** 2 + (a.y - b.y) ** 2) ** 0.5
+    d = ((a.x - b.x) / n * NECK_SHIFT_MM, (a.y - b.y) / n * NECK_SHIFT_MM)
+    return _move_corner(ir, "FRONT", "front.neck", d)
+
+
+def _neck_past_bust(ir: PatternIR) -> PatternIR:
+    """V8: drop the centre-front neck point to the bust dart's height (a V far too deep)."""
+    p = ir.piece("FRONT")
+    apex = D.mouths(p.outline, p.internal_lines)[0].apex
+    neck = p.outline.edge("front.cf")[0].start
+    return _move_corner(ir, "FRONT", "front.cf", (0.0, apex[1] - neck.y))
+
+
+def _uneven_dart(ir: PatternIR) -> PatternIR:
+    """V9: move the bust dart point 10 mm up: its legs are no longer the same length."""
+
+    def move(p: dict[str, Any]) -> None:
+        dart = next(il for il in p["internal_lines"] if il["name"] == "bust_dart")
+        dart["line"]["points"][1]["y"] += DART_POINT_SHIFT_MM
+
+    return _replace_piece(ir, "FRONT", move)
+
+
 EDITS: dict[str, Edit] = {
     "V1": _lengthen_back,
     "V2": _drop_back_side_notch,
@@ -164,4 +224,7 @@ EDITS: dict[str, Edit] = {
     "V4": _deepen_front_armhole,
     "V5": _slide_cap_notch,
     "V6": _reshape_cap_same_length,
+    "V7": _narrow_front_shoulder,
+    "V8": _neck_past_bust,
+    "V9": _uneven_dart,
 }

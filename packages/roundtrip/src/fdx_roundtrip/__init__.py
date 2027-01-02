@@ -1,5 +1,6 @@
 """Round-Trip Vector Contract: SVG/DXF writers and readers, calibration, damage simulator."""
 
+from .block import BlockError, block_from_spec
 from .compare import compare_ir
 from .dxf_io import read_dxf, write_dxf
 from .recover import IngestError, IngestReport, IngestResult
@@ -15,6 +16,8 @@ __all__ = [
     "IngestReport",
     "IngestResult",
     "LocalDraftStore",
+    "BlockError",
+    "block_from_spec",
     "bodice_from_spec",
     "front_from_spec",
     "compare_ir",

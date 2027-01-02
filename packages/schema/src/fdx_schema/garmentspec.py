@@ -108,6 +108,17 @@ class MaterialSpec(StrictModel):
     color_ref: str | None = Field(default=None, description="ColorSpec.name in the same spec")
 
 
+class Neckline(StrEnum):
+    ROUND = "round"
+    V = "v"
+
+
+class Style(StrictModel):
+    """Drafting choices that are not measurements (set when the draft is made)."""
+
+    neckline: Neckline = Neckline.ROUND
+
+
 class GarmentSpec(StrictModel):
     schema_version: Literal["garmentspec/0.1"] = GARMENTSPEC_VERSION
     design_id: DesignId
@@ -118,6 +129,7 @@ class GarmentSpec(StrictModel):
     colors: list[ColorSpec] = Field(default_factory=list)
     materials: list[MaterialSpec] = Field(default_factory=list)
     reference_images: list[ImageRef] = Field(default_factory=list)
+    style: Style = Field(default_factory=Style)
     seam_allowance_mm: Annotated[NonNegativeMm, Field(le=50)] = 10.0
 
     @model_validator(mode="after")

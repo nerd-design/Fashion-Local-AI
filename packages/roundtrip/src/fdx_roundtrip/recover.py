@@ -456,7 +456,15 @@ def _fit_run(run: list[K.Seg]) -> list[K.Seg]:
     if any(_turn(a, b) > SHARP_DEG for a, b in zip(run, run[1:], strict=False)):
         return run
     pts = [q[0] for q in run] + [run[-1][1]]
-    return list(K.fit_cubics(pts, FIT_TOLERANCE_MM))
+    fit: list[K.Seg] = list(K.fit_cubics(pts, FIT_TOLERANCE_MM))
+    # Chords of a flattened curve lie on it; long lines that only turn a little (a dart peak)
+    # do not, so they stay lines.
+    for q in run:
+        a, b = q[0], q[-1]
+        mid = ((a[0] + b[0]) / 2, (a[1] + b[1]) / 2)
+        if K.project(fit, mid)[1] > C.TOLERANCE_MM:
+            return run
+    return fit
 
 
 def _split_at(ring: list[K.Seg], p: G.Pt) -> tuple[list[K.Seg], float]:
@@ -486,7 +494,8 @@ def _corner_nodes(ring: list[K.Seg], ref: Piece, name: str) -> tuple[list[K.Seg]
     for _ in range(len(ref.outline.corners()) + 1):
         nodes = [q[0] for q in ring]
         sharp = _sharp(ring)
-        chosen: list[int] = []
+        chosen: list[int | None] = []
+        missing: dict[int, str] = {}
         split_at: G.Pt | None = None
         for eid, c in ref.outline.corners():
             p = _tuple(c)
@@ -502,20 +511,52 @@ def _corner_nodes(ring: list[K.Seg], ref: Piece, name: str) -> tuple[list[K.Seg]
                     split_at = p
                     break
                 else:
-                    raise IngestError(
+                    missing[len(chosen)] = (
                         f"piece {name}: corner at the start of {eid} not found "
                         f"(nearest node {G.dist(nodes[i], p):.1f} mm away)"
                     )
+                    chosen.append(None)
+                    continue
             chosen.append(i)
         if split_at is not None:
             ring, _ = _split_at(ring, split_at)
             continue
-        k0 = chosen[0]
-        order = [(i - k0) % len(ring) for i in chosen]
+        found = _between_neighbours(chosen, sharp, len(ring), missing)
+        k0 = found[0]
+        order = [(i - k0) % len(ring) for i in found]
         if any(b <= a for a, b in zip(order, order[1:], strict=False)):
             raise IngestError(f"piece {name}: corners are out of order or merged")
-        return ring, chosen
+        return ring, found
     raise IngestError(f"piece {name}: corners not found")
+
+
+def _between_neighbours(
+    chosen: list[int | None], sharp: list[int], n: int, missing: dict[int, str]
+) -> list[int]:
+    """Fill each unmatched corner (moved far by a hand edit) with the one sharp node strictly
+    between its matched neighbours on the ring; raise if there is not exactly one."""
+    known = [k for k, i in enumerate(chosen) if i is not None]
+    if not known:
+        raise IngestError(next(iter(missing.values())))
+    out = list(chosen)
+    for k, msg in missing.items():
+        prev = next(
+            chosen[j % len(chosen)]
+            for j in range(k - 1, k - len(chosen), -1)
+            if chosen[j % len(chosen)] is not None
+        )
+        nxt = next(
+            chosen[j % len(chosen)]
+            for j in range(k + 1, k + len(chosen))
+            if chosen[j % len(chosen)] is not None
+        )
+        assert prev is not None and nxt is not None
+        gap = (nxt - prev) % n
+        between = [i for i in sharp if 0 < (i - prev) % n < gap and i not in chosen]
+        if len(between) != 1:
+            raise IngestError(msg)
+        out[k] = between[0]
+    return [i for i in out if i is not None]
 
 
 def _edges(ring: list[K.Seg], name: str, ref: Piece | None) -> list[tuple[str, list[K.Seg]]]:
@@ -830,6 +871,12 @@ def recover(
         except ValidationError as e:
             raise IngestError(f"piece {name}: {e}") from e
 
+    remap: dict[str, dict[tuple[str, int], int]] = {}
+    if reference:
+        for i, p in enumerate(pieces):
+            ref_piece = next((q for q in reference.pieces if q.name == p.name), None)
+            if ref_piece is not None:
+                pieces[i], remap[p.name] = _anchor_nodes(p, ref_piece, reference.nodes(p.name))
     edges = {(p.name, e) for p in pieces for e in p.outline.edge_ids()}
     seams: list[Seam] = []
     parameters: list[Parameter] = []
@@ -840,7 +887,18 @@ def recover(
             if (s.a.piece, s.a.edge_id) in edges and (s.b.piece, s.b.edge_id) in edges
         ]
         parameters = [
-            p for p in reference.parameters if all((m.piece, m.edge_id) in edges for m in p.moves)
+            p.model_copy(
+                update={
+                    "moves": [
+                        m.model_copy(
+                            update={"at": remap.get(m.piece, {}).get((m.edge_id, m.at), m.at)}
+                        )
+                        for m in p.moves
+                    ]
+                }
+            )
+            for p in reference.parameters
+            if all((m.piece, m.edge_id) in edges for m in p.moves)
         ]
     try:
         ir = PatternIR(
@@ -858,6 +916,62 @@ def recover(
         counts[s.layer] += 1
     report = IngestReport(design_id, id_source, cal, warnings, dict(counts))
     return IngestResult(ir, report)
+
+
+NODE_JOINT_MM = 0.5
+
+
+def _split_seg(seg: LineSeg | CubicSeg, q: K.Pt) -> list[LineSeg | CubicSeg]:
+    pt = Point(x=q[0], y=q[1])
+    if isinstance(seg, LineSeg):
+        return [seg.model_copy(update={"end": pt}), seg.model_copy(update={"start": pt})]
+    a, b = K.split(seg.pts(), K.cubic_t_near(seg.pts(), q))  # type: ignore[arg-type]
+    mk = [Point(x=x, y=y) for x, y in (*a, *b[1:])]
+    return [
+        seg.model_copy(update={"start": mk[0], "c1": mk[1], "c2": mk[2], "end": pt}),
+        seg.model_copy(update={"start": pt, "c1": mk[4], "c2": mk[5], "end": mk[6]}),
+    ]
+
+
+def _anchor_nodes(
+    piece: Piece, ref: Piece, nodes: set[tuple[str, int]]
+) -> tuple[Piece, dict[tuple[str, int], int]]:
+    """Give the recovered outline a joint at every inner node of the draft (a reader may merge
+    collinear lines); return the new segment index of each node."""
+    wanted = sorted(
+        (e, k)
+        for e, k in nodes
+        if k > 0 and e in piece.outline.edge_ids() and e in ref.outline.edge_ids()
+    )
+    segs = list(piece.outline.segments)
+    for e, k in wanted:
+        chain_ref = ref.outline.edge(e)
+        if k >= len(chain_ref):
+            continue
+        q = (chain_ref[k].start.x, chain_ref[k].start.y)
+        idx = [i for i, sg in enumerate(segs) if sg.edge_id == e]
+        if any(math.dist((segs[i].start.x, segs[i].start.y), q) <= NODE_JOINT_MM for i in idx[1:]):
+            continue
+        best = min(idx, key=lambda i: K.project([segs[i].pts()], q)[1])
+        _, _, on = K.project([segs[best].pts()], q)
+        ends = ((segs[best].start.x, segs[best].start.y), (segs[best].end.x, segs[best].end.y))
+        if min(math.dist(on, x) for x in ends) <= NODE_JOINT_MM:
+            continue
+        segs[best : best + 1] = _split_seg(segs[best], on)
+    outline = piece.outline.model_copy(update={"segments": segs})
+    out: dict[tuple[str, int], int] = {}
+    for e, k in wanted:
+        chain_ref = ref.outline.edge(e)
+        if k >= len(chain_ref):
+            continue
+        q = (chain_ref[k].start.x, chain_ref[k].start.y)
+        chain = outline.edge(e)
+        out[(e, k)] = min(
+            range(1, len(chain)),
+            key=lambda j: math.dist((chain[j].start.x, chain[j].start.y), q),
+            default=k,
+        )
+    return piece.model_copy(update={"outline": outline}), out
 
 
 __all__ = [

@@ -191,6 +191,97 @@
       "title": "FabricRole",
       "type": "string"
     },
+    "Girth": {
+      "additionalProperties": false,
+      "description": "Body girth the garment must cover (ease check): garment girth = sum of piece widths.",
+      "properties": {
+        "allow_negative": {
+          "default": false,
+          "description": "stretch fabric: negative ease is a warning",
+          "title": "Allow Negative",
+          "type": "boolean"
+        },
+        "body_mm": {
+          "exclusiveMinimum": 0,
+          "title": "Body Mm",
+          "type": "number"
+        },
+        "name": {
+          "pattern": "^[a-z][a-z0-9_]*$",
+          "title": "Name",
+          "type": "string"
+        },
+        "refs": {
+          "items": {
+            "$ref": "#/$defs/GirthRef"
+          },
+          "minItems": 1,
+          "title": "Refs",
+          "type": "array"
+        }
+      },
+      "required": [
+        "name",
+        "body_mm",
+        "refs"
+      ],
+      "title": "Girth",
+      "type": "object"
+    },
+    "GirthRef": {
+      "additionalProperties": false,
+      "description": "Width of one piece at the height of a sewing-line node, times ``count``.",
+      "properties": {
+        "at": {
+          "default": 0,
+          "minimum": 0,
+          "title": "At",
+          "type": "integer"
+        },
+        "centre_edge": {
+          "anyOf": [
+            {
+              "pattern": "^[a-z][a-z0-9_]*(\\.[a-z0-9_]+)+$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "width is measured from this straight centre edge (CF, CB)",
+          "title": "Centre Edge"
+        },
+        "count": {
+          "default": 2,
+          "minimum": 1,
+          "title": "Count",
+          "type": "integer"
+        },
+        "edge_id": {
+          "pattern": "^[a-z][a-z0-9_]*(\\.[a-z0-9_]+)+$",
+          "title": "Edge Id",
+          "type": "string"
+        },
+        "offset_mm": {
+          "default": 0.0,
+          "description": "measure this far above (+) or below (-) the node",
+          "title": "Offset Mm",
+          "type": "number"
+        },
+        "piece": {
+          "pattern": "^[A-Z][A-Z0-9]*$",
+          "title": "Piece",
+          "type": "string"
+        }
+      },
+      "required": [
+        "piece",
+        "edge_id"
+      ],
+      "title": "GirthRef",
+      "type": "object"
+    },
     "GrainLine": {
       "additionalProperties": false,
       "properties": {
@@ -618,8 +709,14 @@
     },
     "VertexMove": {
       "additionalProperties": false,
-      "description": "Moves the sewing-line vertex where ``edge_id`` starts by ``(dx, dy)`` mm per unit of the\nparameter.",
+      "description": "Moves a sewing-line vertex by ``(dx, dy)`` mm per unit of the parameter: where\n``edge_id`` starts (``at = 0``), or the start of segment ``at`` inside that edge (a point\nsuch as the waist on a side seam).",
       "properties": {
+        "at": {
+          "default": 0,
+          "minimum": 0,
+          "title": "At",
+          "type": "integer"
+        },
         "dx": {
           "default": 0.0,
           "title": "Dx",
@@ -654,6 +751,13 @@
     "design_id": {
       "title": "Design Id",
       "type": "string"
+    },
+    "girths": {
+      "items": {
+        "$ref": "#/$defs/Girth"
+      },
+      "title": "Girths",
+      "type": "array"
     },
     "parameters": {
       "items": {

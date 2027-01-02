@@ -1,8 +1,9 @@
 {
   "result": {
     "name": "Standard Top",
-    "description": "A simple top in size M with standard proportions. All block parameters are kept at their size-table defaults.",
+    "description": "A simple top in size M with standard fit and proportions. All block parameters are left at their defaults with a round neckline.",
     "garment_type": "top",
+    "neckline": "round",
     "choices": [
       {
         "name": "body_length_mm",
@@ -17,15 +18,45 @@
         "source": "default"
       },
       {
+        "name": "bust_ease_mm",
+        "value": 100.0,
+        "reason": "No fit stated, so regular ease applies.",
+        "source": "default"
+      },
+      {
         "name": "waist_ease_mm",
-        "value": 0.0,
-        "reason": "The brief says to keep everything standard.",
+        "value": 100.0,
+        "reason": "No fit stated, so regular ease applies.",
+        "source": "default"
+      },
+      {
+        "name": "hip_ease_mm",
+        "value": 60.0,
+        "reason": "No fit stated, so regular ease applies.",
         "source": "default"
       },
       {
         "name": "sleeve_len_mm",
         "value": 450.0,
-        "reason": "The brief says to keep everything standard.",
+        "reason": "No sleeve length stated, so the default full length applies.",
+        "source": "default"
+      },
+      {
+        "name": "neck_width_mm",
+        "value": 65.0,
+        "reason": "No neck width stated, so the default applies.",
+        "source": "default"
+      },
+      {
+        "name": "front_neck_drop_mm",
+        "value": 80.0,
+        "reason": "No neckline stated, so the default round neck applies.",
+        "source": "default"
+      },
+      {
+        "name": "back_neck_drop_mm",
+        "value": 20.0,
+        "reason": "No back neck depth stated, so the default applies.",
         "source": "default"
       }
     ],
@@ -38,12 +69,12 @@
   "fallback_used": false,
   "attempts": 1,
   "usage": {
-    "input_tokens": 471,
-    "output_tokens": 249,
+    "input_tokens": 933,
+    "output_tokens": 493,
     "cache_write_tokens": 0,
-    "cache_read_tokens": 2950
+    "cache_read_tokens": 3502
   },
-  "cost_usd": 0.003727,
-  "request_id": "req_011Cid3bTJ959iCKoLVhYyWw",
-  "digest": "3cfaf366e58fc461d8d6888a18411052a57f7de98a0ceb0b80f3a329a5544bd5"
+  "cost_usd": 0.007146,
+  "request_id": "req_011CidWqQjPgZDMLcWuseb4B",
+  "digest": "89e6b4e37d5e89ff9df4eafa7d27e2d3d96cf1fe5d0df27f1fe2dbb0b5b1d113"
 }

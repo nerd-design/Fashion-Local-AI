@@ -1,6 +1,6 @@
 """Core data contracts: GarmentSpec, PatternIR, design_id and RTVC constants."""
 
-from . import curves, rtvc
+from . import curves, darts, rtvc
 from .design_id import DesignId, DesignIdError, find_design_ids, new_design_id, validate_design_id
 from .garmentspec import (
     ColorRole,
@@ -12,7 +12,9 @@ from .garmentspec import (
     ImageSource,
     MaterialSpec,
     MeasurementName,
+    Neckline,
     Size,
+    Style,
     TextSource,
     UrlSource,
 )
@@ -33,6 +35,8 @@ from .patternir import (
     CubicSeg,
     EdgeRef,
     FabricRole,
+    Girth,
+    GirthRef,
     GrainLine,
     InternalKind,
     InternalLine,
@@ -95,12 +99,17 @@ __all__ = [
     "Seam",
     "SeamKind",
     "VertexMove",
+    "Girth",
+    "GirthRef",
+    "Neckline",
     "Size",
+    "Style",
     "TextSource",
     "UrlSource",
     "find_design_ids",
     "new_design_id",
     "curves",
+    "darts",
     "rtvc",
     "validate_design_id",
 ]

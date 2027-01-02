@@ -19,13 +19,14 @@ from fdx_intake import (
     IntakeRefused,
     RecordingIntake,
     ReplayIntake,
+    base_spec,
     build_request,
     colors_from_brief,
     load_brief,
     prepare_image,
 )
-from fdx_roundtrip import bodice_from_spec
-from fdx_schema import GarmentSpec, ImageRole, IntakeResult, Parameter
+from fdx_roundtrip import block_from_spec
+from fdx_schema import DesignBrief, ImageRole, IntakeResult, Parameter
 from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -34,10 +35,8 @@ FIX = ROOT / "tests/fixtures/intake"
 
 @pytest.fixture(scope="module")
 def parameters() -> list[Parameter]:
-    spec = GarmentSpec.model_validate_json(
-        (ROOT / "tests/fixtures/bodice_basic.garmentspec.json").read_text()
-    )
-    return list(bodice_from_spec(spec).parameters)
+    brief = DesignBrief.model_validate_json((FIX / "brief_basic.json").read_text())
+    return list(block_from_spec(base_spec(brief)).parameters)
 
 
 @pytest.fixture

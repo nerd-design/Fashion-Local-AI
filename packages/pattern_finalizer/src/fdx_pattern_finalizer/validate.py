@@ -12,6 +12,7 @@ import numpy as np
 import shapely
 from fdx_schema import CubicSeg, PatternIR, Piece, Seam
 from fdx_schema import curves as K
+from fdx_schema import darts as D
 from fdx_schema import rtvc as C
 from shapely.geometry import Point, Polygon
 
@@ -45,27 +46,41 @@ def errors(issues: Iterable[Issue]) -> list[Issue]:
 
 
 def _notch_distances(piece: Piece, edge: list[K.Seg], edge_id: str) -> list[float]:
+    """Arc distances with darts closed; notches marking dart legs are not seam notches."""
+    legs = [q for m in D.mouths(piece.outline, piece.internal_lines) for q in (m.a, m.b)]
     return sorted(
-        K.project(edge, (n.position.x, n.position.y))[0]
+        D.closed_distance(piece, edge_id, K.project(edge, (n.position.x, n.position.y))[0])
         for n in piece.notches
         if n.edge_id == edge_id
+        and not any(math.dist((n.position.x, n.position.y), q) <= D.ON_OUTLINE_MM for q in legs)
     )
 
 
 def _allowance_dev(p: Piece, sew: Polygon, cut: Polygon) -> float:
     """How far the cut line is from "sewing line + allowance": every sewing-line point is
-    ``sa`` from the cut line, and no cut-line point is nearer than ``sa`` or farther, except in
-    the mitre zone of a corner."""
+    ``sa`` from the cut line, and no cut-line point is nearer than ``sa`` or farther. Exceptions:
+    the mitre zone of a corner (cut points farther), sewing points near an inward corner
+    (farther), and the folded-dart peak of a dart mouth."""
     sa = p.seam_allowance_mm
     sew_pts = shapely.points(shapely.get_coordinates(shapely.segmentize(sew.exterior, 0.5)))
     cut_pts = shapely.points(shapely.get_coordinates(shapely.segmentize(cut.exterior, 0.5)))
-    dev = float(np.max(np.abs(shapely.distance(sew_pts, cut.exterior) - sa)))
+    joints = [(q.x, q.y) for _, q in p.outline.corners()]
+    joints += [(s.start.x, s.start.y) for s in p.outline.segments]
+    corners = shapely.multipoints(joints)
+    d_cut = shapely.distance(sew_pts, cut.exterior) - sa
+    near_joint = shapely.distance(sew_pts, corners) < 2 * sa
+    sew_dev = np.where(near_joint & (d_cut > 0) & (d_cut < sa), 0.0, np.abs(d_cut))
     d_sew = shapely.distance(cut_pts, sew.exterior)
-    corners = shapely.multipoints([(q.x, q.y) for _, q in p.outline.corners()])
     in_mitre = shapely.distance(cut_pts, corners) - d_sew < 1e-3
     near = np.maximum(sa - d_sew, 0.0)
     far = np.where(in_mitre, 0.0, np.maximum(d_sew - sa, 0.0))
-    return max(dev, float(np.max(near)), float(np.max(far)))
+    caps = D.caps(p.outline, p.internal_lines, sa)
+    if caps:
+        zone = shapely.union_all([Polygon(c.zone()).buffer(0.01) for c in caps])
+        sew_dev = np.where(shapely.contains(zone, sew_pts), 0.0, sew_dev)
+        in_cap = shapely.contains(zone, cut_pts)
+        near, far = np.where(in_cap, 0.0, near), np.where(in_cap, 0.0, far)
+    return max(float(np.max(sew_dev)), float(np.max(near)), float(np.max(far)))
 
 
 def _seam_name(s: Seam) -> str:
@@ -79,7 +94,7 @@ def _check_seam(ir: PatternIR, s: Seam) -> list[Issue]:
     name = _seam_name(s)
     pa, pb = ir.piece(s.a.piece), ir.piece(s.b.piece)
     ea, eb = pa.outline.edge_pts(s.a.edge_id), pb.outline.edge_pts(s.b.edge_id)
-    la, lb = K.edge_length(ea), K.edge_length(eb)
+    la, lb = D.closed_length(pa, s.a.edge_id), D.closed_length(pb, s.b.edge_id)
     out: list[Issue] = []
     if abs(lb - la - s.ease_mm) > s.tolerance_mm:
         eased = s.ease_mm != 0
@@ -207,6 +222,97 @@ def _check_piece(p: Piece) -> list[Issue]:
             )
     if not all(cut.contains(Point(q.x, q.y)) for q in (p.grainline.start, p.grainline.end)):
         err("grain_outside", "grainline leaves the piece")
+    out += _check_darts(p, sew)
+    return out
+
+
+DART_LEG_TOL_MM = 1.0
+NECK_ABOVE_DART_MM = 20.0
+
+
+def _check_darts(p: Piece, sew: Polygon) -> list[Issue]:
+    out: list[Issue] = []
+    for m in D.mouths(p.outline, p.internal_lines):
+        la, lb = m.legs
+        if abs(la - lb) > DART_LEG_TOL_MM:
+            out.append(
+                Issue(
+                    "error",
+                    "dart_legs",
+                    f"{p.name}: {m.name} legs are {la:.2f} and {lb:.2f} mm long "
+                    f"(limit ± {DART_LEG_TOL_MM} mm)",
+                    piece=p.name,
+                    edge=m.edge_id,
+                    measured=round(la - lb, 6),
+                    expected=0.0,
+                )
+            )
+        if not sew.contains(Point(*m.apex)):
+            out.append(
+                Issue(
+                    "error",
+                    "dart_point",
+                    f"{p.name}: {m.name} point is outside the piece",
+                    piece=p.name,
+                    edge=m.edge_id,
+                )
+            )
+        cf = next((e for e in p.outline.edge_ids() if e.endswith(".cf")), None)
+        if cf is not None:
+            neck = p.outline.edge(cf)[0].start
+            limit = m.apex[1] + NECK_ABOVE_DART_MM
+            if neck.y < limit:
+                out.append(
+                    Issue(
+                        "error",
+                        "neck_depth",
+                        f"{p.name}: the neckline reaches {limit - neck.y:.1f} mm below the limit "
+                        f"{NECK_ABOVE_DART_MM:g} mm above the {m.name} point",
+                        piece=p.name,
+                        edge=cf,
+                        measured=round(neck.y, 6),
+                        expected=round(limit, 6),
+                    )
+                )
+    return out
+
+
+def _width_at(p: Piece, y: float, centre_edge: str | None) -> float:
+    sew = Polygon(p.outline.ring())
+    x0, _, x1, _ = sew.bounds
+    cut = sew.intersection(shapely.LineString([(x0 - 1, y), (x1 + 1, y)]))
+    if cut.is_empty:
+        return 0.0
+    a, _, b, _ = cut.bounds
+    if centre_edge is None:
+        return b - a
+    c = p.outline.edge(centre_edge)[0].start.x
+    return max(abs(a - c), abs(b - c))
+
+
+def _check_girths(ir: PatternIR) -> list[Issue]:
+    """Garment girth at each body level must cover the body (no negative ease), unless the
+    fabric stretches (then a warning)."""
+    out: list[Issue] = []
+    for g in ir.girths:
+        total = 0.0
+        for r in g.refs:
+            p = ir.piece(r.piece)
+            node = p.outline.edge(r.edge_id)[r.at].start
+            total += r.count * _width_at(p, node.y + r.offset_mm, r.centre_edge)
+        ease = total - g.body_mm
+        if ease < -C.TOLERANCE_MM:
+            out.append(
+                Issue(
+                    "warning" if g.allow_negative else "error",
+                    "negative_ease",
+                    f"{g.name}: garment girth {total:.1f} mm is {-ease:.1f} mm smaller than the "
+                    f"body ({g.body_mm:.1f} mm)"
+                    + ("; allowed for stretch fabric" if g.allow_negative else ""),
+                    measured=round(ease, 6),
+                    expected=0.0,
+                )
+            )
     return out
 
 
@@ -225,5 +331,6 @@ def _ingest_warning(text: str) -> Issue:
 def validate(ir: PatternIR, ingest_warnings: Iterable[str] = ()) -> list[Issue]:
     issues = [i for p in ir.pieces for i in _check_piece(p)]
     issues += [i for s in ir.seams for i in _check_seam(ir, s)]
+    issues += _check_girths(ir)
     issues += [_ingest_warning(w) for w in ingest_warnings]
     return issues

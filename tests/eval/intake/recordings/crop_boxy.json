@@ -1,13 +1,14 @@
 {
   "result": {
-    "name": "Navy Poplin Cropped Top",
-    "description": "A cropped summer top in navy cotton poplin with short sleeves ending above the elbow. The hem sits at the high hip with a little extra hem width for a straight drape. It is lined in ecru.",
+    "name": "Navy Poplin Cropped Boxy Top",
+    "description": "A cropped, boxy summer top in navy cotton poplin with short sleeves ending above the elbow. It has a little extra room at the hem so it drapes straight, and the hem sits at the high hip. The lining is ecru.",
     "garment_type": "top",
+    "neckline": "round",
     "choices": [
       {
         "name": "body_length_mm",
-        "value": 530.0,
-        "reason": "The brief asks for a hem at the high hip, about 530 mm.",
+        "value": 520.0,
+        "reason": "The brief asks for a hem at the high hip, about 520 from the shoulder.",
         "source": "text"
       },
       {
@@ -17,16 +18,46 @@
         "source": "default"
       },
       {
+        "name": "bust_ease_mm",
+        "value": 220.0,
+        "reason": "Boxy fit calls for bust ease of 200-250.",
+        "source": "text"
+      },
+      {
         "name": "waist_ease_mm",
-        "value": 20.0,
-        "reason": "The brief asks for a little extra room at the hem so it drapes straight.",
+        "value": 290.0,
+        "reason": "Boxy fit calls for waist ease of 280-300.",
+        "source": "text"
+      },
+      {
+        "name": "hip_ease_mm",
+        "value": 210.0,
+        "reason": "Boxy hem ease is 160-220, with a little extra room at the hem for a straight drape.",
         "source": "text"
       },
       {
         "name": "sleeve_len_mm",
-        "value": 200.0,
-        "reason": "Short sleeves ending above the elbow sit between short (150) and elbow (250).",
+        "value": 230.0,
+        "reason": "Short sleeves ending above the elbow are a little shorter than the 250 elbow length.",
         "source": "text"
+      },
+      {
+        "name": "neck_width_mm",
+        "value": 65.0,
+        "reason": "The brief says nothing about neck width.",
+        "source": "default"
+      },
+      {
+        "name": "front_neck_drop_mm",
+        "value": 80.0,
+        "reason": "The brief gives no neckline, so the round default is used.",
+        "source": "default"
+      },
+      {
+        "name": "back_neck_drop_mm",
+        "value": 20.0,
+        "reason": "The brief says nothing about the back neck.",
+        "source": "default"
       }
     ],
     "colors": [
@@ -51,21 +82,19 @@
         "color_id": "c1"
       }
     ],
-    "unsupported": [
-      "boxy fit (block width is fixed; only hem width can change)"
-    ]
+    "unsupported": []
   },
   "requested_model": "claude-sonnet-5-5",
   "served_model": "claude-sonnet-5-5",
   "fallback_used": false,
   "attempts": 1,
   "usage": {
-    "input_tokens": 706,
-    "output_tokens": 459,
-    "cache_write_tokens": 2950,
+    "input_tokens": 1168,
+    "output_tokens": 705,
+    "cache_write_tokens": 3502,
     "cache_read_tokens": 0
   },
-  "cost_usd": 0.013377,
-  "request_id": "req_011Cid3a4JW7dpZ8D3oM1W1u",
-  "digest": "c1bf33e9486759f6dffbb6dcabbec484e477c4d4551e2628cefb8873753a1164"
+  "cost_usd": 0.018141,
+  "request_id": "req_011CidWoXmFsBPw6nid8wtai",
+  "digest": "6d4d9571ac932d318ec3af9dab13aac72f93bba6f152f687a1a18d8de37c657d"
 }

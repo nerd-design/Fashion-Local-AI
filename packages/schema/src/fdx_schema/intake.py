@@ -14,7 +14,7 @@ from typing import Annotated, Literal
 from pydantic import AnyUrl, Field, model_validator
 
 from ._base import HexColor, NonNegativeMm, PositiveMm, StrictModel
-from .garmentspec import ColorRole, GarmentType, ImageRole, MeasurementName
+from .garmentspec import ColorRole, GarmentType, ImageRole, MeasurementName, Neckline
 
 DESIGNBRIEF_VERSION = "designbrief/0.1"
 MAX_BRIEF_IMAGES = 8
@@ -98,9 +98,10 @@ class IntakeResult(StrictModel):
     name: str = Field(description="Short design name")
     description: str = Field(description="Two or three sentences about the design")
     garment_type: GarmentType
+    neckline: Neckline = Field(description="Neckline shape of the block: round or v")
     choices: list[ParameterChoice] = Field(description="One entry per parameter in the table")
     colors: list[ColorChoice] = Field(description="One entry per colour in the colour list")
     materials: list[MaterialFacts]
     unsupported: list[str] = Field(
-        description="Features the brief asks for that the parameters cannot give, e.g. 'V-neck'"
+        description="Features the brief asks for that the block cannot give, e.g. 'a collar'"
     )

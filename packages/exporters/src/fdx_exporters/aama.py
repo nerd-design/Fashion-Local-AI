@@ -301,17 +301,18 @@ def _check_piece(
     chords.append(chord)
     if len(f.notches) != len(p.notches):
         issues.append(f"{name}: {len(f.notches)} notch lines, expected {len(p.notches)}")
-    on_boundary: list[G.Pt] = []
+    on_sew: list[G.Pt] = []
+    outline = [q.pts() for q in p.outline.segments]
     for line in f.notches:
         a, b = sorted(line, key=lambda q: G.dist_point_ring(q, boundary))
         if G.dist_point_ring(a, boundary) > ON_BOUNDARY_MM:
             issues.append(f"{name}: notch line has no end on the boundary near {a}")
         elif not G.point_in_polygon(b, boundary):
             issues.append(f"{name}: notch line points outward at {a}")
-        on_boundary.append(a)
-    if on_boundary and p.notches:
-        outline = [q.pts() for q in p.outline.segments]
-        on_sew = [K.project(outline, a)[2] for a in on_boundary]
+        # Follow the notch inward to the sew line, as the writer projected it outward.
+        hit = _ray_hit(a, (b[0] - a[0], b[1] - a[1]), _ring(p.outline))
+        on_sew.append(K.project(outline, hit if hit is not None else a)[2])
+    if on_sew and p.notches:
         dev["notches"] = _nearest_dev(on_sew, [(n.position.x, n.position.y) for n in p.notches])
     if len(f.grain) != 1:
         issues.append(f"{name}: needs exactly one layer-7 grain line")

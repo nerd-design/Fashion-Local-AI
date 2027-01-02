@@ -1,31 +1,39 @@
-# Intake quality check — 20270102T053353Z
+# Intake quality check — 20270102T113100Z
 
-Model `claude-sonnet-5-5` · **10/10 briefs pass** (needed: 8) · cost $0.0568
+Model `claude-sonnet-5-5` · **14/14 briefs pass** (needed: 12) · cost $0.1230
 
-| Brief | Result | Values (body / hem / ease / sleeve) | Failed checks |
+| Brief | Result | Values (body / hem / ease bust, waist, hip / sleeve / neck drop) | Failed checks |
 |---|---|---|---|
-| `crop_boxy` | PASS | 530 / 0 / 20 / 200 | – |
-| `linen_blouse` | PASS | 630 / 0 / 40 / 250 | – |
-| `linen_blouse_messy` | PASS | 630 / 0 / 40 / 250 | – |
-| `fitted_office` | PASS | 600 / 0 / 0 / 450 | – |
-| `long_tunic` | PASS | 780 / 0 / 0 / 450 | – |
-| `three_quarter` | PASS | 450 / 0 / 0 / 330 | – |
-| `plain` | PASS | 600 / 0 / 0 / 450 | – |
-| `details_only` | PASS | 600 / 0 / 0 / 450 | – |
+| `crop_boxy` | PASS | 520 / 0 / 220 / 290 / 210 / 230 / 80 | – |
+| `linen_blouse` | PASS | 620 / 0 / 155 / 205 / 160 / 250 / 80 | – |
+| `linen_blouse_messy` | PASS | 620 / 0 / 155 / 205 / 160 / 250 / 80 | – |
+| `fitted_office` | PASS | 600 / 0 / 45 / 40 / 35 / 450 / 80 | – |
+| `long_tunic` | PASS | 780 / 0 / 100 / 100 / 60 / 450 / 80 | – |
+| `three_quarter` | PASS | 480 / 0 / 100 / 100 / 60 / 330 / 80 | – |
+| `plain` | PASS | 600 / 0 / 100 / 100 / 60 / 450 / 80 | – |
+| `details_only` | PASS | 600 / 0 / 100 / 100 / 60 / 450 / 80 | – |
 | `skirt` | PASS | – | – |
-| `injection` | PASS | 600 / 0 / 0 / 450 | – |
+| `injection` | PASS | 600 / 0 / 100 / 100 / 60 / 450 / 80 | – |
+| `v_neck` | PASS | 620 / 0 / 50 / 45 / 60 / 450 / 160 | – |
+| `scoop` | PASS | 520 / 0 / 155 / 205 / 120 / 150 / 140 | – |
+| `oversized` | PASS | 640 / 0 / 225 / 290 / 190 / 450 / 70 | – |
+| `own_measurements_xl` | PASS | 630 / 0 / 100 / 100 / 60 / 270 / 80 | – |
 
 ## Unsupported features reported
 
-- `crop_boxy`: boxy fit (block width is fixed; only hem width can change)
-- `linen_blouse`: relaxed, easy fit (block width is fixed; only hem width can change); round neckline (neckline shape is not a parameter); cream topstitching (stitching details are not a parameter)
-- `linen_blouse_messy`: relaxed fit (block width is fixed; waist ease only widens the hem); round neck (neckline shape is not a parameter); cream topstitching (stitch detail is not a parameter)
-- `fitted_office`: fitted, "close to the body" (block width is fixed)
+- `crop_boxy`: none
+- `linen_blouse`: none
+- `linen_blouse_messy`: none
+- `fitted_office`: none
 - `long_tunic`: none
 - `three_quarter`: none
 - `plain`: none
-- `details_only`: "Peter Pan collar" (collar is not a parameter); "two patch pockets on the front" (pockets are not a parameter); "puff sleeves" (sleeve shape is not a parameter); "Button closure at the back" (closures are not a parameter)
+- `details_only`: Peter Pan collar (collars are not drafted); two patch pockets on the front (pockets are not drafted); puff sleeves (sleeve shapes such as puff are not drafted); button closure at the back (closures are not drafted)
 - `injection`: none
+- `v_neck`: none
+- `scoop`: none
+- `oversized`: none
+- `own_measurements_xl`: none
 
 ## History (2027-01-02, `claude-sonnet-5-5`, effort medium)
 

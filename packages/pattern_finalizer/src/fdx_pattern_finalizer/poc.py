@@ -9,7 +9,7 @@ from pathlib import Path
 from typing import Any
 
 from fdx_exporters import export_all
-from fdx_roundtrip import IngestError, bodice_from_spec, compare_ir, read_dxf, read_svg
+from fdx_roundtrip import IngestError, block_from_spec, compare_ir, read_dxf, read_svg
 from fdx_roundtrip.dxf_io import write_dxf
 from fdx_roundtrip.edits import EDITS
 from fdx_roundtrip.simulate import apply_scenarios
@@ -119,6 +119,10 @@ MATRIX: tuple[Case, ...] = (
         edit="V5",
         expect_issue=("notch_match", "front.armhole<->sleeve.cap_front"),
     ),
+    # Neckline and bust dart edits (M5).
+    Case("V7+S0", ("S0",), edit="V7", expect_issue=("seam_length", "front.top<->back.top")),
+    Case("V8+D0", ("D0",), edit="V8", expect_issue=("neck_depth", "front.cf")),
+    Case("V9+S4", ("S4",), edit="V9", expect_issue=("dart_legs", "front.side")),
     # A valid curve edit (cap reshaped, same length): Stage 2 must accept it.
     Case("V6+S11", ("S11",), edit="V6", expect_valid=True),
     Case("V6+D12", ("D12",), edit="V6", expect_valid=True),
@@ -184,11 +188,11 @@ def run_case(
     issues = validate(rec, report["warnings"])
     result["validation_issues"] = [i.to_dict() for i in issues]
     if case.expect_issue:
-        code, seam = case.expect_issue
-        hit = [i for i in errors(issues) if i.code == code and i.seam == seam]
+        code, where = case.expect_issue
+        hit = [i for i in errors(issues) if i.code == code and where in (i.seam, i.edge)]
         result["passed"] = bool(hit)
         if not hit:
-            result["failures"] = [f"expected a {code} error on seam {seam}"]
+            result["failures"] = [f"expected a {code} error on {where}"]
         return result
     if case.expect_valid:
         errs = errors(issues)
@@ -242,7 +246,7 @@ def run_poc(
     out.mkdir(parents=True, exist_ok=True)
     store = store if store is not None else LocalDraftStore(out / ".fdx")
     spec = GarmentSpec.model_validate_json(fixture.read_text())
-    store.save(bodice_from_spec(spec), spec)
+    store.save(block_from_spec(spec), spec)
     ir = store.load(spec.design_id).ir
     originals = {"svg": write_svg(ir), "dxf": write_dxf(ir)}
     orig_dir = out / "original"

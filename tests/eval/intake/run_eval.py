@@ -31,7 +31,7 @@ from fdx_pattern_finalizer.draft import run_draft
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
 RECORDINGS = HERE / "recordings"
-PASS_NEEDED = 8
+PASS_NEEDED = 12
 
 
 @dataclass
@@ -79,6 +79,16 @@ def grade_case(case: dict[str, Any], model: IntakeModel, out: Path) -> Grade:
         bad = [u for u in g.unsupported if word.casefold() in u.casefold()]
         label = f"no flag {word!r}" if word else "no flags"
         g.check(label, not bad, "; ".join(bad) or "ok")
+    if "neckline" in case:
+        got_neck = result.build.spec.style.neckline.value
+        g.check("neckline", got_neck == case["neckline"], got_neck)
+    if "measurements" in case:
+        m = {k.value: v for k, v in result.build.spec.size.measurements.items()}
+        g.check(
+            "measurements",
+            all(m.get(k) == v for k, v in case["measurements"].items()),
+            json.dumps({k: m.get(k) for k in case["measurements"]}),
+        )
     if "colors" in case:
         got = [[c.spec.hex, c.spec.name, c.spec.role.value] for c in result.build.colors]
         g.check("colours exact", got == case["colors"], json.dumps(got))
@@ -94,10 +104,19 @@ def report_md(grades: list[Grade], model: str, when: str) -> str:
         f"Model `{model}` · **{passed}/{len(grades)} briefs pass** (needed: {PASS_NEEDED}) · "
         f"cost ${sum(costs):.4f}",
         "",
-        "| Brief | Result | Values (body / hem / ease / sleeve) | Failed checks |",
+        "| Brief | Result | Values (body / hem / ease bust, waist, hip / sleeve / neck drop) "
+        "| Failed checks |",
         "|---|---|---|---|",
     ]
-    order = ("body_length_mm", "hem_delta_mm", "waist_ease_mm", "sleeve_len_mm")
+    order = (
+        "body_length_mm",
+        "hem_delta_mm",
+        "bust_ease_mm",
+        "waist_ease_mm",
+        "hip_ease_mm",
+        "sleeve_len_mm",
+        "front_neck_drop_mm",
+    )
     for g in grades:
         vals = " / ".join(f"{g.values[k]:g}" for k in order) if g.values else "–"
         failed = "; ".join(f"{n}: {d}" for n, ok, d in g.checks if not ok) or "–"

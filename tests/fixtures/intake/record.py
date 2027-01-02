@@ -11,13 +11,18 @@ import shutil
 import tempfile
 from pathlib import Path
 
-from fdx_intake import ClaudeIntake, RecordingIntake, build_request, colors_from_brief, load_brief
-from fdx_roundtrip import bodice_from_spec
-from fdx_schema import GarmentSpec
+from fdx_intake import (
+    ClaudeIntake,
+    RecordingIntake,
+    base_spec,
+    build_request,
+    colors_from_brief,
+    load_brief,
+)
+from fdx_roundtrip import block_from_spec
 from PIL import Image
 
 FIX = Path(__file__).resolve().parent
-ROOT = FIX.parents[2]
 
 
 def make_brief_dir(d: Path) -> Path:
@@ -30,14 +35,10 @@ def make_brief_dir(d: Path) -> Path:
 
 
 def main() -> None:
-    spec = GarmentSpec.model_validate_json(
-        (ROOT / "tests/fixtures/bodice_basic.garmentspec.json").read_text()
-    )
     with tempfile.TemporaryDirectory() as d:
         brief, images = load_brief(make_brief_dir(Path(d)))
-        req = build_request(
-            brief, images, colors_from_brief(brief), bodice_from_spec(spec).parameters
-        )
+        parameters = block_from_spec(base_spec(brief)).parameters  # as `fdx draft` sends them
+        req = build_request(brief, images, colors_from_brief(brief), parameters)
         r = RecordingIntake(ClaudeIntake(), FIX / "replay_basic.json").run(req)
     print(r.model_dump_json(indent=1, include={"result": {"choices", "unsupported"}}))
     print(

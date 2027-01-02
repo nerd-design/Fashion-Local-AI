@@ -1,32 +1,63 @@
 {
   "result": {
-    "name": "Sage Resort Linen Blouse",
-    "description": "A hip-length linen blouse in sage green with cream topstitching, made to be worn untucked over wide trousers. It has elbow-length sleeves, a round neck and a relaxed shape with a little swing at the hem.",
+    "name": "Resort Linen Blouse",
+    "description": "A relaxed linen blouse in sage green with cream topstitching, worn untucked over wide trousers. It has a round neck, elbow-length sleeves, hip length and a slight swing at the hem.",
     "garment_type": "top",
+    "neckline": "round",
     "choices": [
       {
         "name": "body_length_mm",
-        "value": 630.0,
-        "reason": "Brief asks for hip length, about 630 mm at size M.",
+        "value": 620.0,
+        "reason": "Brief asks for hip length, about 620 at the hip.",
         "source": "text"
       },
       {
         "name": "hem_delta_mm",
         "value": 0.0,
-        "reason": "Nothing in the brief moves the hem from the drafted line.",
+        "reason": "Nothing in the brief moves the hem.",
         "source": "default"
       },
       {
+        "name": "bust_ease_mm",
+        "value": 155.0,
+        "reason": "Fit is relaxed, so bust ease 140-170.",
+        "source": "text"
+      },
+      {
         "name": "waist_ease_mm",
-        "value": 40.0,
-        "reason": "Brief asks for a little swing at the hem.",
+        "value": 205.0,
+        "reason": "Fit is relaxed, so waist ease 180-230.",
+        "source": "text"
+      },
+      {
+        "name": "hip_ease_mm",
+        "value": 160.0,
+        "reason": "Relaxed hem ease of 120 plus 40 for a little swing at the hem.",
         "source": "text"
       },
       {
         "name": "sleeve_len_mm",
         "value": 250.0,
-        "reason": "Brief asks for elbow-length sleeves.",
+        "reason": "Brief asks for elbow length sleeves.",
         "source": "text"
+      },
+      {
+        "name": "neck_width_mm",
+        "value": 65.0,
+        "reason": "Brief does not say the neck is wide or narrow.",
+        "source": "default"
+      },
+      {
+        "name": "front_neck_drop_mm",
+        "value": 80.0,
+        "reason": "Plain round neck stated, so the default depth.",
+        "source": "default"
+      },
+      {
+        "name": "back_neck_drop_mm",
+        "value": 20.0,
+        "reason": "Nothing in the brief affects the back neck.",
+        "source": "default"
       }
     ],
     "colors": [
@@ -51,23 +82,19 @@
         "color_id": "c1"
       }
     ],
-    "unsupported": [
-      "relaxed fit (block width is fixed; waist ease only widens the hem)",
-      "round neck (neckline shape is not a parameter)",
-      "cream topstitching (stitch detail is not a parameter)"
-    ]
+    "unsupported": []
   },
   "requested_model": "claude-sonnet-5-5",
   "served_model": "claude-sonnet-5-5",
   "fallback_used": false,
   "attempts": 1,
   "usage": {
-    "input_tokens": 657,
-    "output_tokens": 481,
+    "input_tokens": 1119,
+    "output_tokens": 659,
     "cache_write_tokens": 0,
-    "cache_read_tokens": 2950
+    "cache_read_tokens": 3502
   },
-  "cost_usd": 0.006419,
-  "request_id": "req_011Cid3aZUCF1ZBdHuSTeJFc",
-  "digest": "1e47080343007f69b0d70c0295681efed5ad4eaf5d5f80ca518edb7e048f0ac7"
+  "cost_usd": 0.009178,
+  "request_id": "req_011CidWpHRaJ8E6nchNPz7Up",
+  "digest": "61cfb6e576dc58ae36278214e82f3ad7ac59149483b6f1ad58c25c6fb22daa88"
 }
