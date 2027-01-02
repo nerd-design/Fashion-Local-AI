@@ -392,7 +392,7 @@ def _parameters(length_mm: float, sleeve_mm: float) -> list[Parameter]:
         Parameter(
             name="sleeve_len_mm",
             value=sleeve_mm,
-            min=300.0,
+            min=150.0,
             max=650.0,
             description="Underarm length from wrist to armpit; the sleeve cap moves up",
             moves=[_mv(v, dy=1.0) for v in cap],

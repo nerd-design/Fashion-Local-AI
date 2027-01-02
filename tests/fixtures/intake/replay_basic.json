@@ -1,7 +1,7 @@
 {
   "result": {
-    "name": "Navy Poplin Cropped Top",
-    "description": "A cropped summer top in navy cotton poplin with a hem at the high hip. It has short sleeves ending above the elbow and a little extra width at the hem. It is lined in ecru.",
+    "name": "Navy Poplin Crop Top",
+    "description": "A cropped summer top in navy cotton poplin with short sleeves ending above the elbow. The hem sits at the high hip with a little extra width at the hem, and the top is lined in ecru.",
     "garment_type": "top",
     "choices": [
       {
@@ -24,8 +24,8 @@
       },
       {
         "name": "sleeve_len_mm",
-        "value": 300.0,
-        "reason": "Short sleeves ending above the elbow would be about 250 mm, so the minimum of 300 is the nearest limit.",
+        "value": 200.0,
+        "reason": "Short sleeves ending above the elbow sit between short (150) and elbow (250).",
         "source": "text"
       }
     ],
@@ -60,7 +60,7 @@
       }
     ],
     "unsupported": [
-      "boxy fit (block width is fixed)"
+      "boxy (block width is fixed through the body)"
     ]
   },
   "requested_model": "claude-sonnet-5-5",
@@ -69,11 +69,11 @@
   "attempts": 1,
   "usage": {
     "input_tokens": 2875,
-    "output_tokens": 523,
+    "output_tokens": 513,
     "cache_write_tokens": 0,
     "cache_read_tokens": 2950
   },
-  "cost_usd": 0.011275,
-  "request_id": "req_011Cid16BkxWSwDUv7tFRvHW",
-  "digest": "9e046421a11bb867b47e4beabf5c0949d0e7d5e6a3c95e13b356535ba95ae5dc"
+  "cost_usd": 0.011175,
+  "request_id": "req_011Cid3cTJfQ3EknZ2EwoTs3",
+  "digest": "fb86c6b40a2c789762a38ffba118fb6cd3cbce1377231a1c87cbf8c481a13bbf"
 }

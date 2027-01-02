@@ -1,31 +1,31 @@
 {
   "result": {
     "name": "Resort Linen Blouse",
-    "description": "A summer blouse in sage washed linen, cut to hip length so it can be worn untucked over wide trousers. It has elbow-length sleeves, a little swing at the hem and cream topstitching.",
+    "description": "A hip-length summer blouse in sage green washed linen with elbow-length sleeves. It is meant to be worn untucked over wide trousers, with an easy feel and a little swing at the hem. Cream topstitching adds a light contrast.",
     "garment_type": "top",
     "choices": [
       {
         "name": "body_length_mm",
         "value": 630.0,
-        "reason": "Brief asks for hip length, about 630 mm at size M.",
+        "reason": "The brief asks for hip length, which is about 630 mm.",
         "source": "text"
       },
       {
         "name": "hem_delta_mm",
         "value": 0.0,
-        "reason": "Nothing in the brief moves the hem from the drafted line.",
+        "reason": "The brief says nothing about moving the hem from the drafted line.",
         "source": "default"
       },
       {
         "name": "waist_ease_mm",
         "value": 40.0,
-        "reason": "Brief asks for a little swing at the hem.",
+        "reason": "A little swing at the hem calls for the maximum extra hem width.",
         "source": "text"
       },
       {
         "name": "sleeve_len_mm",
-        "value": 300.0,
-        "reason": "Elbow-length sleeves requested, but the minimum is 300 mm.",
+        "value": 250.0,
+        "reason": "The brief asks for elbow-length sleeves.",
         "source": "text"
       }
     ],
@@ -37,7 +37,7 @@
       },
       {
         "id": "c2",
-        "role": "trim",
+        "role": "thread",
         "name": "cream"
       }
     ],
@@ -52,9 +52,9 @@
       }
     ],
     "unsupported": [
-      "relaxed, easy fit (block width is fixed)",
+      "relaxed, easy fit (block width is fixed; only hem width can change)",
       "round neckline (neckline shape is not a parameter)",
-      "cream topstitching (stitch details are not a parameter)"
+      "cream topstitching (stitching details are not a parameter)"
     ]
   },
   "requested_model": "claude-sonnet-5-5",
@@ -63,11 +63,11 @@
   "attempts": 1,
   "usage": {
     "input_tokens": 733,
-    "output_tokens": 478,
+    "output_tokens": 495,
     "cache_write_tokens": 0,
     "cache_read_tokens": 2950
   },
-  "cost_usd": 0.006541,
-  "request_id": "req_011Cid11yGWger7jR58XNv31",
-  "digest": "658ea970f057c38f5a9b2ae6aab76685bc39a5ecc94da22a0716b941c9d1ee3d"
+  "cost_usd": 0.006711,
+  "request_id": "req_011Cid3aKZH9FAvpDM61bwYs",
+  "digest": "afa4b6d9f61d760b4871d1e05844e46f7ff3d4b173d3c55fbba2ad46890022ed"
 }

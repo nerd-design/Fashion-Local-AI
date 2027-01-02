@@ -1,31 +1,31 @@
 {
   "result": {
     "name": "Navy Poplin Cropped Top",
-    "description": "A cropped summer top in navy cotton poplin with short sleeves ending above the elbow. The hem sits at the high hip with a little extra hem width so it hangs straight. Ecru lining.",
+    "description": "A cropped summer top in navy cotton poplin with short sleeves ending above the elbow. The hem sits at the high hip with a little extra hem width for a straight drape. It is lined in ecru.",
     "garment_type": "top",
     "choices": [
       {
         "name": "body_length_mm",
         "value": 530.0,
-        "reason": "The brief asks for a cropped top with the hem at the high hip.",
+        "reason": "The brief asks for a hem at the high hip, about 530 mm.",
         "source": "text"
       },
       {
         "name": "hem_delta_mm",
         "value": 0.0,
-        "reason": "Nothing in the brief moves the hem from the drafted position.",
+        "reason": "Nothing in the brief moves the drafted hem.",
         "source": "default"
       },
       {
         "name": "waist_ease_mm",
-        "value": 30.0,
+        "value": 20.0,
         "reason": "The brief asks for a little extra room at the hem so it drapes straight.",
         "source": "text"
       },
       {
         "name": "sleeve_len_mm",
-        "value": 300.0,
-        "reason": "Short sleeves ending above the elbow, limited by the 300 mm minimum.",
+        "value": 200.0,
+        "reason": "Short sleeves ending above the elbow sit between short (150) and elbow (250).",
         "source": "text"
       }
     ],
@@ -52,7 +52,7 @@
       }
     ],
     "unsupported": [
-      "boxy (block width is fixed, only hem width can change)"
+      "boxy fit (block width is fixed; only hem width can change)"
     ]
   },
   "requested_model": "claude-sonnet-5-5",
@@ -61,11 +61,11 @@
   "attempts": 1,
   "usage": {
     "input_tokens": 706,
-    "output_tokens": 458,
-    "cache_write_tokens": 0,
-    "cache_read_tokens": 2950
+    "output_tokens": 459,
+    "cache_write_tokens": 2950,
+    "cache_read_tokens": 0
   },
-  "cost_usd": 0.006287,
-  "request_id": "req_011Cid11iua7ezswsEttARAt",
-  "digest": "c6b81e564285d0e4a5faa099c86cd3332fc493d6978631627cb9fb21f9ba8c3b"
+  "cost_usd": 0.013377,
+  "request_id": "req_011Cid3a4JW7dpZ8D3oM1W1u",
+  "digest": "c1bf33e9486759f6dffbb6dcabbec484e477c4d4551e2628cefb8873753a1164"
 }

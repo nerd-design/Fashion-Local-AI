@@ -1,31 +1,31 @@
 {
   "result": {
     "name": "Voile Tunic",
-    "description": "A long white tunic reaching mid-thigh, designed to be worn over leggings. It has full-length sleeves and is made in soft cotton voile.",
+    "description": "A long white tunic that reaches mid-thigh, designed to be worn over leggings. It has full-length sleeves and is made in soft cotton voile.",
     "garment_type": "top",
     "choices": [
       {
         "name": "body_length_mm",
         "value": 780.0,
-        "reason": "The brief asks for a tunic that reaches mid-thigh.",
+        "reason": "The brief asks for a tunic reaching mid-thigh, about 780 mm.",
         "source": "text"
       },
       {
         "name": "hem_delta_mm",
         "value": 0.0,
-        "reason": "Nothing in the brief moves the hem from the drafted line.",
+        "reason": "The brief says nothing about moving the hem.",
         "source": "default"
       },
       {
         "name": "waist_ease_mm",
         "value": 0.0,
-        "reason": "Nothing in the brief asks for extra hem width.",
+        "reason": "The brief gives no fit request that affects hem width.",
         "source": "default"
       },
       {
         "name": "sleeve_len_mm",
         "value": 450.0,
-        "reason": "The brief asks for full-length sleeves.",
+        "reason": "The brief asks for full-length sleeves, which is the wrist length.",
         "source": "text"
       }
     ],
@@ -54,11 +54,11 @@
   "attempts": 1,
   "usage": {
     "input_tokens": 557,
-    "output_tokens": 372,
+    "output_tokens": 380,
     "cache_write_tokens": 0,
     "cache_read_tokens": 2950
   },
-  "cost_usd": 0.005129,
-  "request_id": "req_011Cid12jMtAJw5wqs1iTg9i",
-  "digest": "b73925768e30d90b08e6eff5e754c7c7460f6cb5ab19e1988d5e4a3282136481"
+  "cost_usd": 0.005209,
+  "request_id": "req_011Cid3b2d5gZtfHtWGzrq2u",
+  "digest": "0fcf24f45c7a2e387808dcf7e8f986d29db6730250532ca112e216e5123023e2"
 }

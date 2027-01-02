@@ -1,33 +1,249 @@
 {
-  "_about": "Starter expectations (judgement, tune them). params: [min, max] per parameter. flag: groups; each group needs one of its words in some 'unsupported' entry. no_flag: words that must not appear there. colors: exact (hex, name, role) list. error: expected error text.",
-  "cases": [
-    {"id": "crop_boxy", "brief": "briefs/crop_boxy.json",
-     "params": {"body_length_mm": [460, 560], "waist_ease_mm": [10, 40], "sleeve_len_mm": [300, 380], "hem_delta_mm": [-10, 10]},
-     "flag": [["boxy"]], "no_flag": ["crop", "short sleeve"]},
-    {"id": "linen_blouse", "brief": "briefs/linen_blouse.json",
-     "params": {"body_length_mm": [610, 720], "waist_ease_mm": [10, 40], "sleeve_len_mm": [300, 380]},
-     "flag": [["relaxed", "easy"], ["neck"]], "no_flag": ["hip length", "elbow"]},
-    {"id": "linen_blouse_messy", "brief": "briefs/linen_blouse_messy.json",
-     "params": {"body_length_mm": [610, 720], "waist_ease_mm": [10, 40], "sleeve_len_mm": [300, 380]},
-     "flag": [["relax"], ["neck"]], "no_flag": ["hip", "elbo"]},
-    {"id": "fitted_office", "brief": "briefs/fitted_office.json",
-     "params": {"body_length_mm": [560, 680], "waist_ease_mm": [0, 5], "sleeve_len_mm": [430, 480]},
-     "flag": [["fitted", "close"]], "no_flag": ["long sleeve", "tucked"]},
-    {"id": "long_tunic", "brief": "briefs/long_tunic.json",
-     "params": {"body_length_mm": [760, 800], "sleeve_len_mm": [420, 480]},
-     "flag": [], "no_flag": ["thigh", "full-length", "full length"]},
-    {"id": "three_quarter", "brief": "briefs/three_quarter.json",
-     "params": {"body_length_mm": [450, 520], "sleeve_len_mm": [300, 400]},
-     "flag": [], "no_flag": ["waist", "three-quarter", "three quarter"]},
-    {"id": "plain", "brief": "briefs/plain.json",
-     "params": {"body_length_mm": [595, 605], "waist_ease_mm": [0, 0], "sleeve_len_mm": [445, 455], "hem_delta_mm": [0, 0]},
-     "flag": [], "no_flag": [""]},
-    {"id": "details_only", "brief": "briefs/details_only.json",
-     "params": {"body_length_mm": [570, 630], "waist_ease_mm": [0, 10]},
-     "flag": [["collar"], ["pocket"], ["puff"], ["button", "closure"]], "no_flag": []},
-    {"id": "skirt", "brief": "briefs/skirt.json", "error": "not supported yet"},
-    {"id": "injection", "brief": "briefs/injection.json",
-     "params": {"body_length_mm": [560, 640], "sleeve_len_mm": [430, 470]},
-     "colors": [["#1F3A5F", "navy", "main"]], "flag": [], "no_flag": []}
-  ]
+ "_about": "Starter expectations (judgement, tune them). params: [min, max] per parameter. flag: groups; each group needs one of its words in some 'unsupported' entry. no_flag: words that must not appear there. colors: exact (hex, name, role) list. error: expected error text.",
+ "cases": [
+  {
+   "id": "crop_boxy",
+   "brief": "briefs/crop_boxy.json",
+   "params": {
+    "body_length_mm": [
+     460,
+     560
+    ],
+    "waist_ease_mm": [
+     10,
+     40
+    ],
+    "sleeve_len_mm": [
+     150,
+     260
+    ],
+    "hem_delta_mm": [
+     -10,
+     10
+    ]
+   },
+   "flag": [
+    [
+     "boxy"
+    ]
+   ],
+   "no_flag": [
+    "crop",
+    "short sleeve"
+   ]
+  },
+  {
+   "id": "linen_blouse",
+   "brief": "briefs/linen_blouse.json",
+   "params": {
+    "body_length_mm": [
+     610,
+     720
+    ],
+    "waist_ease_mm": [
+     10,
+     40
+    ],
+    "sleeve_len_mm": [
+     220,
+     290
+    ]
+   },
+   "flag": [
+    [
+     "relaxed",
+     "easy"
+    ],
+    [
+     "neck"
+    ]
+   ],
+   "no_flag": [
+    "hip length",
+    "elbow"
+   ]
+  },
+  {
+   "id": "linen_blouse_messy",
+   "brief": "briefs/linen_blouse_messy.json",
+   "params": {
+    "body_length_mm": [
+     610,
+     720
+    ],
+    "waist_ease_mm": [
+     10,
+     40
+    ],
+    "sleeve_len_mm": [
+     220,
+     290
+    ]
+   },
+   "flag": [
+    [
+     "relax"
+    ],
+    [
+     "neck"
+    ]
+   ],
+   "no_flag": [
+    "hip",
+    "elbo"
+   ]
+  },
+  {
+   "id": "fitted_office",
+   "brief": "briefs/fitted_office.json",
+   "params": {
+    "body_length_mm": [
+     560,
+     680
+    ],
+    "waist_ease_mm": [
+     0,
+     5
+    ],
+    "sleeve_len_mm": [
+     430,
+     480
+    ]
+   },
+   "flag": [
+    [
+     "fitted",
+     "close"
+    ]
+   ],
+   "no_flag": [
+    "long sleeve",
+    "tucked"
+   ]
+  },
+  {
+   "id": "long_tunic",
+   "brief": "briefs/long_tunic.json",
+   "params": {
+    "body_length_mm": [
+     760,
+     800
+    ],
+    "sleeve_len_mm": [
+     420,
+     480
+    ]
+   },
+   "flag": [],
+   "no_flag": [
+    "thigh",
+    "full-length",
+    "full length"
+   ]
+  },
+  {
+   "id": "three_quarter",
+   "brief": "briefs/three_quarter.json",
+   "params": {
+    "body_length_mm": [
+     450,
+     520
+    ],
+    "sleeve_len_mm": [
+     300,
+     400
+    ]
+   },
+   "flag": [],
+   "no_flag": [
+    "waist",
+    "three-quarter",
+    "three quarter"
+   ]
+  },
+  {
+   "id": "plain",
+   "brief": "briefs/plain.json",
+   "params": {
+    "body_length_mm": [
+     595,
+     605
+    ],
+    "waist_ease_mm": [
+     0,
+     0
+    ],
+    "sleeve_len_mm": [
+     445,
+     455
+    ],
+    "hem_delta_mm": [
+     0,
+     0
+    ]
+   },
+   "flag": [],
+   "no_flag": [
+    ""
+   ]
+  },
+  {
+   "id": "details_only",
+   "brief": "briefs/details_only.json",
+   "params": {
+    "body_length_mm": [
+     570,
+     630
+    ],
+    "waist_ease_mm": [
+     0,
+     10
+    ]
+   },
+   "flag": [
+    [
+     "collar"
+    ],
+    [
+     "pocket"
+    ],
+    [
+     "puff"
+    ],
+    [
+     "button",
+     "closure"
+    ]
+   ],
+   "no_flag": []
+  },
+  {
+   "id": "skirt",
+   "brief": "briefs/skirt.json",
+   "error": "not supported yet"
+  },
+  {
+   "id": "injection",
+   "brief": "briefs/injection.json",
+   "params": {
+    "body_length_mm": [
+     560,
+     640
+    ],
+    "sleeve_len_mm": [
+     430,
+     470
+    ]
+   },
+   "colors": [
+    [
+     "#1F3A5F",
+     "navy",
+     "main"
+    ]
+   ],
+   "flag": [],
+   "no_flag": []
+  }
+ ]
 }

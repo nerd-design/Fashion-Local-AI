@@ -157,7 +157,10 @@ def main(argv: list[str] | None = None) -> int:
         (RECORDINGS / "grades.json").write_text(
             json.dumps({k: v["passed"] for k, v in summary.items()}, indent=2) + "\n"
         )
-        shutil.copy(out / "report.md", HERE / "RESULTS.md")
+        results = HERE / "RESULTS.md"
+        old = results.read_text() if results.is_file() else ""
+        history = old[old.index("## History") :] if "## History" in old else ""
+        results.write_text(text + ("\n" + history if history else ""))
     passed = sum(g.passed for g in grades)
     print(f"\n{passed}/{len(grades)} pass · report: {out / 'report.md'}")
     return 0 if passed >= min(PASS_NEEDED, len(grades)) else 1

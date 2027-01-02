@@ -1,7 +1,7 @@
 {
   "result": {
-    "name": "Simple Standard Top",
-    "description": "A plain top in size M with standard proportions. All block parameters are kept at their size-table defaults.",
+    "name": "Standard Top",
+    "description": "A simple top in size M with standard proportions. All block parameters are kept at their size-table defaults.",
     "garment_type": "top",
     "choices": [
       {
@@ -39,11 +39,11 @@
   "attempts": 1,
   "usage": {
     "input_tokens": 471,
-    "output_tokens": 252,
+    "output_tokens": 249,
     "cache_write_tokens": 0,
     "cache_read_tokens": 2950
   },
-  "cost_usd": 0.003757,
-  "request_id": "req_011Cid138FY6pkkNETMMRpwF",
-  "digest": "e56d57eff9c89876a00471f89c5078e1c3163bdaa56f817b81561773c273e291"
+  "cost_usd": 0.003727,
+  "request_id": "req_011Cid3bTJ959iCKoLVhYyWw",
+  "digest": "3cfaf366e58fc461d8d6888a18411052a57f7de98a0ceb0b80f3a329a5544bd5"
 }
