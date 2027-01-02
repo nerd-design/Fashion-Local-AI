@@ -150,7 +150,7 @@ def build_request(
     key = {
         "prompt": PROMPT_VERSION,
         "system": SYSTEM_PROMPT,
-        "images": [[img.sha256, img.role.value] for img in images],
+        "images": [[img.pixels_sha256, img.role.value] for img in images],
         "text": content[-1]["text"],
     }
     digest = hashlib.sha256(json.dumps(key, sort_keys=True).encode()).hexdigest()

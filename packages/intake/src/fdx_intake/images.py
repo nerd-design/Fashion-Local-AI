@@ -22,6 +22,7 @@ class PreparedImage:
     path: Path
     role: ImageRole
     sha256: str  # of the original file
+    pixels_sha256: str  # of the decoded pixels; stable across platforms
     data: bytes  # re-encoded JPEG, no metadata
     size: tuple[int, int]
     media_type: str = "image/jpeg"
@@ -51,6 +52,8 @@ def prepare_image(path: Path, role: ImageRole) -> PreparedImage:
                 img = flat
             else:
                 img = img.convert("RGB")
+            # Pixels, not file bytes: PNG compression differs between zlib builds.
+            pixels = hashlib.sha256(f"{img.size}".encode() + img.tobytes()).hexdigest()
             img.thumbnail((MAX_EDGE_PX, MAX_EDGE_PX), Image.Resampling.LANCZOS)
             out = io.BytesIO()
             img.save(out, format="JPEG", quality=90)
@@ -58,5 +61,10 @@ def prepare_image(path: Path, role: ImageRole) -> PreparedImage:
     except (UnidentifiedImageError, Image.DecompressionBombError, OSError) as e:
         raise IntakeError(f"image {path}: not a readable image ({e})") from e
     return PreparedImage(
-        path=path, role=role, sha256=hashlib.sha256(raw).hexdigest(), data=out.getvalue(), size=size
+        path=path,
+        role=role,
+        sha256=hashlib.sha256(raw).hexdigest(),
+        pixels_sha256=pixels,
+        data=out.getvalue(),
+        size=size,
     )
