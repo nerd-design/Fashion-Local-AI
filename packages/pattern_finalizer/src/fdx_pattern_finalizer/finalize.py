@@ -17,11 +17,13 @@ from fdx_exporters import (
     GradeExportError,
     check_graded_dxf,
     check_graded_nest,
+    check_nested_pdf,
     check_pdf,
     check_print_pdf,
     check_production_dxf,
     grade_table,
     write_graded_nest,
+    write_nested_pdf,
     write_pdf,
     write_print_pdf,
     write_production_dxf,
@@ -55,6 +57,15 @@ class FinalizeResult:
 
 def _design_ids(data: bytes, file_name: str) -> list[str]:
     return find_design_ids(file_name + "\n" + data.decode("latin-1"))
+
+
+def _size_spec(spec: GarmentSpec | None, label: str) -> GarmentSpec | None:
+    """The spec with ``label`` as its size, for the labels on a graded size's print."""
+    if spec is None:
+        return None
+    size = next((s for s in spec.size_chart if s.label == label), None)
+    size = size or spec.size.model_copy(update={"label": label})
+    return spec.model_copy(update={"size": size})
 
 
 def _slug(file_name: str) -> str:
@@ -167,9 +178,19 @@ def finalize(
             checks[name]["issues"] += regrade["issues"]
             checks[name]["ok"] = checks[name]["ok"] and regrade["ok"]
     for paper in papers:
-        name = f"{stem}.print-{paper.replace(':', '')}.pdf"
+        tag = paper.replace(":", "")
+        name = f"{stem}.print-{tag}.pdf"
         files[name] = write_print_pdf(ir, paper, spec)
         checks[name] = check_print_pdf(files[name], ir, paper)
+        if table is None:
+            continue
+        name = f"{stem}.nested-{tag}.pdf"
+        files[name] = write_nested_pdf(ir, graded, paper, spec)
+        checks[name] = check_nested_pdf(files[name], ir, graded, paper)
+        for label, g in graded.items():
+            name = f"{stem}.{label}.print-{tag}.pdf"
+            files[name] = write_print_pdf(g, paper, _size_spec(spec, label))
+            checks[name] = check_print_pdf(files[name], g, paper)
     files[f"{stem}.svg"] = write_svg(ir)
     pdf = write_pdf(ir)
     files[f"{stem}.ai"] = pdf
