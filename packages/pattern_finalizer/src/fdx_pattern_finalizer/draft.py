@@ -48,13 +48,15 @@ def run_draft(
     model: IntakeModel,
     out: Path,
     store: DraftStore | None = None,
+    input_notes: Sequence[str] = (),
 ) -> DraftResult:
+    """``input_notes``: corrections made to the brief input (see ``normalize_brief``)."""
     spec0 = base_spec(brief)
     draft0 = bodice_from_spec(spec0)
     colors, shares = intake_colors(brief, images)
     request = build_request(brief, images, colors, draft0.parameters)
     response = model.run(request)
-    notes: list[Note] = []
+    notes: list[Note] = [Note("info", f"brief: {n}") for n in input_notes]
     if response.digest != request.digest:
         notes.append(
             Note("warning", "the replayed answer was recorded for a different brief or prompt")

@@ -3,11 +3,12 @@
 The model never draws geometry; it picks values for named parameters, which are checked after.
 """
 
-from .brief import load_brief
+from .brief import brief_from_data, load_brief, read_brief_data
 from .claude import DEFAULT_MODEL, MODEL_ENV, ClaudeIntake
 from .errors import IntakeError, IntakeInvalidOutput, IntakeRefused
 from .images import PreparedImage, prepare_image
 from .model import IntakeModel, IntakeResponse, RecordingIntake, ReplayIntake, TokenUsage
+from .normalize import normalize_brief
 from .prompt import (
     PROMPT_VERSION,
     SYSTEM_PROMPT,
@@ -37,7 +38,10 @@ __all__ = [
     "TokenUsage",
     "build_request",
     "colors_from_brief",
+    "brief_from_data",
     "load_brief",
+    "normalize_brief",
+    "read_brief_data",
     "parameter_table",
     "prepare_image",
 ]

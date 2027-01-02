@@ -179,3 +179,94 @@ def test_draft_from_flags(tmp_path: Path, home: LocalDraftStore, brief: Path) ->
     assert spec.materials[0].source.kind == "text"
     notes = [n["text"] for n in _intake(out)["notes"]]
     assert any("different brief" in n for n in notes)
+
+
+# ---------------------------------------------------------------- forgiving brief input
+
+MESSY = {
+    "Colours": [
+        {"Hex": "8a9a5b", "Role": "Primary", "name": " Sage "},
+        {"hex": "#fed", "role": "topstitching", "name": "cream"},
+        "#1f3a5f",
+    ],
+    "brief": "linnen blose, hip lenght, elbo sleves",
+    "garment": "Blouse",
+    "size": "medium",
+    "materials": [
+        {
+            "name": "Washed linen",
+            "Fibre": "100% linen",
+            "weight": "180 gsm",
+            "shrinkage": "3%",
+            "colour": "SAGE",
+        }
+    ],
+    "photos": [{"file": "front.png", "role": "Front View"}],
+    "seam allowance": "1 cm",
+}
+
+
+def test_forgiving_brief(brief: Path, home: LocalDraftStore, tmp_path: Path) -> None:
+    messy = brief.parent / "messy.json"
+    messy.write_text(json.dumps(MESSY))
+    out = tmp_path / "out"
+    assert (
+        main(
+            [
+                "draft",
+                str(messy),
+                "--replay",
+                str(FIX / "replay_basic.json"),
+                "--out",
+                str(out),
+                "--color",
+                "#F4E9D8:mian:ecru",
+            ]
+        )
+        == 0
+    )
+    spec = GarmentSpec.model_validate_json((out / "garmentspec.json").read_text())
+    assert [(c.hex, c.role.value, c.name) for c in spec.colors] == [
+        ("#8A9A5B", "main", "Sage"),
+        ("#FFEEDD", "thread", "cream"),
+        ("#1F3A5F", "accent", "#1F3A5F"),  # no name or role given; the replay names only c1, c2
+        ("#F4E9D8", "main", "ecru"),
+    ]
+    assert spec.garment_type.value == "top" and spec.size.label == "M"
+    assert spec.seam_allowance_mm == 10.0
+    m = spec.materials[0]
+    assert (m.fiber, m.weight_gsm, m.shrinkage_pct, m.color_ref) == ("100% linen", 180, 3, "Sage")
+    assert spec.reference_images[0].role.value == "front"
+
+    notes = " | ".join(n["text"] for n in _intake(out)["notes"])
+    for expected in (
+        "'Primary' read as 'main'",
+        "'topstitching' read as 'thread'",
+        "'#fed' read as #FFEEDD",
+        "'Blouse' read as 'top'",
+        "'medium' read as 'M'",
+        "'1 cm' read as 10",
+        "'mian' read as 'main' (spelling)",
+    ):
+        assert expected in notes
+    assert "## Notes" in (out / "intake-report.md").read_text()
+
+
+@pytest.mark.parametrize(
+    ("change", "message"),
+    [
+        ({"colors": [{"hex": "#1F3A5F", "role": "acc"}]}, "did you mean 'accent'?"),
+        ({"colors": [{"hex": "#1F3A5F", "role": "sparkly"}]}, "valid: accent, lining, main"),
+        ({"colors": [{"hex": "sage"}]}, "'sage' is not a hex colour"),
+        ({"flavour": "x"}, "brief field 'flavour' is not valid"),
+        ({"garment_type": "top", "garment": "top"}, "given twice"),
+        ({"seam_allowance_mm": "1 ft"}, "unit 'ft' not understood"),
+        ({"materials": [{"name": "Linen", "color": "grean"}]}, "material 'Linen' colour 'grean'"),
+    ],
+)
+def test_brief_input_errors(brief: Path, home: LocalDraftStore, capsys, change, message) -> None:
+    data = json.loads(brief.read_text()) | change
+    bad = brief.parent / "bad.json"
+    bad.write_text(json.dumps(data))
+    assert main(["draft", str(bad), "--replay", str(FIX / "missing.json")]) == 1
+    assert message in capsys.readouterr().err

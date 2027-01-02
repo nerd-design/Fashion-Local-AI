@@ -112,32 +112,37 @@ def run_draft_cmd(args: argparse.Namespace) -> int:
         IntakeModel,
         RecordingIntake,
         ReplayIntake,
-        load_brief,
-        prepare_image,
+        brief_from_data,
+        normalize_brief,
+        read_brief_data,
     )
-    from fdx_schema import DesignBrief, ImageRole
-    from pydantic import ValidationError
 
     from .draft import run_draft
 
+    notes: list[str] = []
     try:
-        brief, images = load_brief(args.brief) if args.brief else (None, [])
+        data: dict = {}
+        if args.brief:
+            data, notes = normalize_brief(read_brief_data(args.brief))
+            if not isinstance(data, dict):
+                raise IntakeError(f"brief {args.brief}: expected a JSON object")
+            for img in data.get("images", []):  # brief images are relative to the brief file
+                if isinstance(img, dict) and isinstance(img.get("path"), str):
+                    img["path"] = str(args.brief.parent / img["path"])
         text = args.text_file.read_text() if args.text_file else args.text
-        update: dict = {}
         if text:
-            update["text"] = text
+            data["text"] = text
         if args.size:
-            update["size"] = args.size
+            data["size"] = args.size
         if args.garment:
-            update["garment_type"] = args.garment
-        extra_images = [prepare_image(p, ImageRole(r)) for p, r in args.image]
-        data = (brief.model_dump(mode="json") if brief else {}) | update
-        data["colors"] = data.get("colors", []) + [_color(c) for c in args.color]
-        data["materials"] = data.get("materials", []) + [{"name": m} for m in args.material]
-        data["images"] = data.get("images", []) + [
-            {"path": str(p), "role": r} for p, r in args.image
+            data["garment_type"] = args.garment
+        data["colors"] = [*data.get("colors", []), *(_color(c) for c in args.color)]
+        data["materials"] = [*data.get("materials", []), *({"name": m} for m in args.material)]
+        data["images"] = [
+            *data.get("images", []),
+            *({"path": str(p), "role": r} for p, r in args.image),
         ]
-        brief = DesignBrief.model_validate(data)
+        brief, images = brief_from_data(data, Path.cwd(), notes)
         model: IntakeModel = (
             ReplayIntake(args.replay) if args.replay else ClaudeIntake(args.model, args.effort)
         )
@@ -146,10 +151,7 @@ def run_draft_cmd(args: argparse.Namespace) -> int:
         out = args.out or REPO_ROOT / "artifacts" / "draft" / datetime.now(UTC).strftime(
             "%Y%m%dT%H%M%SZ"
         )
-        result = run_draft(brief, [*images, *extra_images], model, out, LocalDraftStore.default())
-    except ValidationError as e:
-        print(f"error: not a valid brief\n{e}", file=sys.stderr)
-        return 2
+        result = run_draft(brief, images, model, out, LocalDraftStore.default(), notes)
     except (IntakeError, ValueError) as e:
         print(f"error: {e}", file=sys.stderr)
         return 1
