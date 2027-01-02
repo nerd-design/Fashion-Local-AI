@@ -1,0 +1,71 @@
+{
+  "result": {
+    "name": "Navy Poplin Cropped Top",
+    "description": "A cropped summer top in navy cotton poplin with short sleeves ending above the elbow. The hem sits at the high hip with a little extra hem width so it hangs straight. Ecru lining.",
+    "garment_type": "top",
+    "choices": [
+      {
+        "name": "body_length_mm",
+        "value": 530.0,
+        "reason": "The brief asks for a cropped top with the hem at the high hip.",
+        "source": "text"
+      },
+      {
+        "name": "hem_delta_mm",
+        "value": 0.0,
+        "reason": "Nothing in the brief moves the hem from the drafted position.",
+        "source": "default"
+      },
+      {
+        "name": "waist_ease_mm",
+        "value": 30.0,
+        "reason": "The brief asks for a little extra room at the hem so it drapes straight.",
+        "source": "text"
+      },
+      {
+        "name": "sleeve_len_mm",
+        "value": 300.0,
+        "reason": "Short sleeves ending above the elbow, limited by the 300 mm minimum.",
+        "source": "text"
+      }
+    ],
+    "colors": [
+      {
+        "id": "c1",
+        "role": "main",
+        "name": "navy"
+      },
+      {
+        "id": "c2",
+        "role": "lining",
+        "name": "ecru"
+      }
+    ],
+    "materials": [
+      {
+        "name": "Cotton poplin",
+        "fiber": "100% cotton",
+        "weight_gsm": 110.0,
+        "stretch_pct": null,
+        "shrinkage_pct": null,
+        "color_id": "c1"
+      }
+    ],
+    "unsupported": [
+      "boxy (block width is fixed, only hem width can change)"
+    ]
+  },
+  "requested_model": "claude-sonnet-5-5",
+  "served_model": "claude-sonnet-5-5",
+  "fallback_used": false,
+  "attempts": 1,
+  "usage": {
+    "input_tokens": 706,
+    "output_tokens": 458,
+    "cache_write_tokens": 0,
+    "cache_read_tokens": 2950
+  },
+  "cost_usd": 0.006287,
+  "request_id": "req_011Cid11iua7ezswsEttARAt",
+  "digest": "c6b81e564285d0e4a5faa099c86cd3332fc493d6978631627cb9fb21f9ba8c3b"
+}

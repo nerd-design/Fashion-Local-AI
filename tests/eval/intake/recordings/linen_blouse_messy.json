@@ -1,0 +1,73 @@
+{
+  "result": {
+    "name": "Resort Linen Blouse",
+    "description": "A relaxed hip-length linen blouse in sage green with cream topstitching. It has elbow-length sleeves and a round neck, made to be worn untucked over wide trousers.",
+    "garment_type": "top",
+    "choices": [
+      {
+        "name": "body_length_mm",
+        "value": 630.0,
+        "reason": "Brief asks for hip length, worn untucked over wide trousers.",
+        "source": "text"
+      },
+      {
+        "name": "hem_delta_mm",
+        "value": 0.0,
+        "reason": "Nothing in the brief moves the hem from the drafted line.",
+        "source": "default"
+      },
+      {
+        "name": "waist_ease_mm",
+        "value": 40.0,
+        "reason": "Brief asks for a little swing at the hem.",
+        "source": "text"
+      },
+      {
+        "name": "sleeve_len_mm",
+        "value": 300.0,
+        "reason": "Elbow-length sleeves requested; the minimum of 300 is the nearest limit to about 250.",
+        "source": "text"
+      }
+    ],
+    "colors": [
+      {
+        "id": "c1",
+        "role": "main",
+        "name": "sage green"
+      },
+      {
+        "id": "c2",
+        "role": "thread",
+        "name": "cream"
+      }
+    ],
+    "materials": [
+      {
+        "name": "linen",
+        "fiber": null,
+        "weight_gsm": null,
+        "stretch_pct": null,
+        "shrinkage_pct": null,
+        "color_id": "c1"
+      }
+    ],
+    "unsupported": [
+      "relaxed fit (block width is fixed)",
+      "round neck (neckline shape is not a parameter)",
+      "cream topstitching (stitch detail is not a parameter)"
+    ]
+  },
+  "requested_model": "claude-sonnet-5-5",
+  "served_model": "claude-sonnet-5-5",
+  "fallback_used": false,
+  "attempts": 1,
+  "usage": {
+    "input_tokens": 657,
+    "output_tokens": 473,
+    "cache_write_tokens": 0,
+    "cache_read_tokens": 2950
+  },
+  "cost_usd": 0.006339,
+  "request_id": "req_011Cid12EHA5tcmB63ZySP66",
+  "digest": "1388e88724df0aac4f9cc31b7950b729cd2677d675569efd3b0a56a8cda08dfb"
+}
