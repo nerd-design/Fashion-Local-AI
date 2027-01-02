@@ -226,6 +226,32 @@
       ],
       "title": "MeasurementName",
       "type": "string"
+    },
+    "Size": {
+      "additionalProperties": false,
+      "properties": {
+        "label": {
+          "minLength": 1,
+          "title": "Label",
+          "type": "string"
+        },
+        "measurements": {
+          "additionalProperties": {
+            "exclusiveMinimum": 0,
+            "type": "number"
+          },
+          "propertyNames": {
+            "$ref": "#/$defs/MeasurementName"
+          },
+          "title": "Measurements",
+          "type": "object"
+        }
+      },
+      "required": [
+        "label"
+      ],
+      "title": "Size",
+      "type": "object"
     }
   },
   "additionalProperties": false,
@@ -294,6 +320,14 @@
       "minLength": 1,
       "title": "Size",
       "type": "string"
+    },
+    "size_chart": {
+      "description": "Size run for grading, small to large; ``size`` names the sample. Replaces the size table and ``measurements``; never guessed by the model",
+      "items": {
+        "$ref": "#/$defs/Size"
+      },
+      "title": "Size Chart",
+      "type": "array"
     },
     "text": {
       "description": "The designer's brief in free text",

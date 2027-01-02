@@ -160,6 +160,39 @@
       "title": "CubicSeg",
       "type": "object"
     },
+    "DartMove": {
+      "additionalProperties": false,
+      "description": "Move of a dart point (internal line point 1) in a graded size.",
+      "properties": {
+        "dx": {
+          "default": 0.0,
+          "title": "Dx",
+          "type": "number"
+        },
+        "dy": {
+          "default": 0.0,
+          "title": "Dy",
+          "type": "number"
+        },
+        "name": {
+          "description": "InternalLine.name of the dart",
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "piece": {
+          "pattern": "^[A-Z][A-Z0-9]*$",
+          "title": "Piece",
+          "type": "string"
+        }
+      },
+      "required": [
+        "piece",
+        "name"
+      ],
+      "title": "DartMove",
+      "type": "object"
+    },
     "EdgeRef": {
       "additionalProperties": false,
       "properties": {
@@ -280,6 +313,77 @@
         "edge_id"
       ],
       "title": "GirthRef",
+      "type": "object"
+    },
+    "GradeSize": {
+      "additionalProperties": false,
+      "properties": {
+        "darts": {
+          "items": {
+            "$ref": "#/$defs/DartMove"
+          },
+          "title": "Darts",
+          "type": "array"
+        },
+        "girths": {
+          "additionalProperties": {
+            "exclusiveMinimum": 0,
+            "type": "number"
+          },
+          "description": "Body girth per Girth.name at this size",
+          "title": "Girths",
+          "type": "object"
+        },
+        "moves": {
+          "description": "Node offsets from the sample size (mm)",
+          "items": {
+            "$ref": "#/$defs/VertexMove"
+          },
+          "title": "Moves",
+          "type": "array"
+        },
+        "notches": {
+          "items": {
+            "$ref": "#/$defs/NotchMove"
+          },
+          "title": "Notches",
+          "type": "array"
+        },
+        "size": {
+          "minLength": 1,
+          "title": "Size",
+          "type": "string"
+        }
+      },
+      "required": [
+        "size"
+      ],
+      "title": "GradeSize",
+      "type": "object"
+    },
+    "Grading": {
+      "additionalProperties": false,
+      "description": "Grade rules: each size is the sample with its grade points moved; the runs between grade\npoints follow by a similarity, as in reshape. Grade points are every node plus every segment\njoint of the sample; each graded size lists a move (zero too) for every grade point. Sizes in\nchart order, small to large; the sample has no moves.",
+      "properties": {
+        "sample": {
+          "minLength": 1,
+          "title": "Sample",
+          "type": "string"
+        },
+        "sizes": {
+          "items": {
+            "$ref": "#/$defs/GradeSize"
+          },
+          "minItems": 2,
+          "title": "Sizes",
+          "type": "array"
+        }
+      },
+      "required": [
+        "sample",
+        "sizes"
+      ],
+      "title": "Grading",
       "type": "object"
     },
     "GrainLine": {
@@ -439,6 +543,44 @@
       ],
       "title": "NotchKind",
       "type": "string"
+    },
+    "NotchMove": {
+      "additionalProperties": false,
+      "description": "Offset of the ``k``-th notch (in order along its edge) in a graded size.",
+      "properties": {
+        "dx": {
+          "default": 0.0,
+          "title": "Dx",
+          "type": "number"
+        },
+        "dy": {
+          "default": 0.0,
+          "title": "Dy",
+          "type": "number"
+        },
+        "edge_id": {
+          "pattern": "^[a-z][a-z0-9_]*(\\.[a-z0-9_]+)+$",
+          "title": "Edge Id",
+          "type": "string"
+        },
+        "k": {
+          "minimum": 0,
+          "title": "K",
+          "type": "integer"
+        },
+        "piece": {
+          "pattern": "^[A-Z][A-Z0-9]*$",
+          "title": "Piece",
+          "type": "string"
+        }
+      },
+      "required": [
+        "piece",
+        "edge_id",
+        "k"
+      ],
+      "title": "NotchMove",
+      "type": "object"
     },
     "ParamUnit": {
       "enum": [
@@ -758,6 +900,17 @@
       },
       "title": "Girths",
       "type": "array"
+    },
+    "grading": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Grading"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
     },
     "parameters": {
       "items": {

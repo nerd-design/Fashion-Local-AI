@@ -51,6 +51,23 @@ class Size(StrictModel):
     measurements: dict[MeasurementName, PositiveMm] = Field(default_factory=dict)
 
 
+def check_chart(chart: list[Size]) -> None:
+    """Shape of a size chart: two or more sizes, unique labels, the same measurement names."""
+    if len(chart) < 2:
+        raise ValueError("a size chart needs at least two sizes")
+    labels = [s.label for s in chart]
+    if len(labels) != len(set(labels)):
+        raise ValueError("size chart labels must be unique")
+    names = set(chart[0].measurements)
+    for s in chart[1:]:
+        if set(s.measurements) != names:
+            diff = sorted(m.value for m in names ^ set(s.measurements))
+            raise ValueError(
+                f"size {s.label!r} does not give the same measurements as {chart[0].label!r}: "
+                + ", ".join(diff)
+            )
+
+
 class ColorRole(StrEnum):
     MAIN = "main"
     ACCENT = "accent"
@@ -132,7 +149,24 @@ class GarmentSpec(StrictModel):
     materials: list[MaterialSpec] = Field(default_factory=list)
     reference_images: list[ImageRef] = Field(default_factory=list)
     style: Style = Field(default_factory=Style)
+    size_chart: list[Size] = Field(
+        default_factory=list,
+        description="Size run, small to large, one full measurement table per size; empty: the "
+        "sample size only. ``size`` is the sample and must be one of them.",
+    )
     seam_allowance_mm: Annotated[NonNegativeMm, Field(le=50)] = 10.0
+
+    @model_validator(mode="after")
+    def _check_chart(self) -> GarmentSpec:
+        if not self.size_chart:
+            return self
+        check_chart(self.size_chart)
+        sample = next((s for s in self.size_chart if s.label == self.size.label), None)
+        if sample is None:
+            raise ValueError(f"sample size {self.size.label!r} is not in the size chart")
+        if sample.measurements != self.size.measurements:
+            raise ValueError("the sample size's measurements differ from its size chart row")
+        return self
 
     @model_validator(mode="after")
     def _check_refs(self) -> GarmentSpec:

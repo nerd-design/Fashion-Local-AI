@@ -387,6 +387,14 @@
     "size": {
       "$ref": "#/$defs/Size"
     },
+    "size_chart": {
+      "description": "Size run, small to large, one full measurement table per size; empty: the sample size only. ``size`` is the sample and must be one of them.",
+      "items": {
+        "$ref": "#/$defs/Size"
+      },
+      "title": "Size Chart",
+      "type": "array"
+    },
     "style": {
       "$ref": "#/$defs/Style"
     }

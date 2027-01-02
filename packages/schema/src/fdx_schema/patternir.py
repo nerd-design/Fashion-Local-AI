@@ -298,6 +298,53 @@ class Girth(StrictModel):
     allow_negative: bool = Field(False, description="stretch fabric: negative ease is a warning")
 
 
+class DartMove(StrictModel):
+    """Move of a dart point (internal line point 1) in a graded size."""
+
+    piece: PieceName
+    name: str = Field(min_length=1, description="InternalLine.name of the dart")
+    dx: float = 0.0
+    dy: float = 0.0
+
+
+class NotchMove(StrictModel):
+    """Offset of the ``k``-th notch (in order along its edge) in a graded size."""
+
+    piece: PieceName
+    edge_id: EdgeId
+    k: Annotated[int, Field(ge=0)]
+    dx: float = 0.0
+    dy: float = 0.0
+
+
+class GradeSize(StrictModel):
+    size: str = Field(min_length=1)
+    moves: list[VertexMove] = Field(
+        default_factory=list, description="Node offsets from the sample size (mm)"
+    )
+    darts: list[DartMove] = Field(default_factory=list)
+    notches: list[NotchMove] = Field(default_factory=list)
+    girths: dict[str, PositiveMm] = Field(
+        default_factory=dict, description="Body girth per Girth.name at this size"
+    )
+
+
+class Grading(StrictModel):
+    """Grade rules: each size is the sample with its grade points moved; the runs between grade
+    points follow by a similarity, as in reshape. Grade points are every node plus every segment
+    joint of the sample; each graded size lists a move (zero too) for every grade point. Sizes in
+    chart order, small to large; the sample has no moves."""
+
+    sample: str = Field(min_length=1)
+    sizes: list[GradeSize] = Field(min_length=2)
+
+    def size(self, label: str) -> GradeSize:
+        return next(s for s in self.sizes if s.size == label)
+
+    def labels(self) -> list[str]:
+        return [s.size for s in self.sizes]
+
+
 class Parameter(StrictModel):
     """A named, adjustable dimension with safe bounds, e.g. ``hem_delta_mm``.
 
@@ -350,6 +397,7 @@ class PatternIR(StrictModel):
     seams: list[Seam] = Field(default_factory=list)
     parameters: list[Parameter] = Field(default_factory=list)
     girths: list[Girth] = Field(default_factory=list)
+    grading: Grading | None = None
     provenance: Provenance = Field(default_factory=Provenance)
 
     @model_validator(mode="after")
@@ -363,7 +411,38 @@ class PatternIR(StrictModel):
                 if (ref.piece, ref.edge_id) not in edges:
                     raise ValueError(f"seam references unknown edge {ref.piece}/{ref.edge_id}")
         self._check_parameters(edges)
+        self._check_grading()
         return self
+
+    def _check_grading(self) -> None:
+        g = self.grading
+        if g is None:
+            return
+        labels = g.labels()
+        if len(labels) != len(set(labels)):
+            raise ValueError("grading sizes must be unique")
+        if g.sample not in labels:
+            raise ValueError(f"grading sample {g.sample!r} is not one of its sizes")
+        s0 = g.size(g.sample)
+        if s0.moves or s0.darts or s0.notches:
+            raise ValueError("the grading sample size must not move")
+        darts = {(p.name, il.name) for p in self.pieces for il in p.internal_lines}
+        edges_of = {p.name: dict(p.outline.edges()) for p in self.pieces}
+        girths = {gi.name for gi in self.girths}
+        for s in g.sizes:
+            keys = [(m.piece, m.edge_id, m.at) for m in s.moves]
+            if len(keys) != len(set(keys)):
+                raise ValueError(f"grading {s.size}: a node moves twice")
+            for m in s.moves:
+                if m.at >= len(edges_of.get(m.piece, {}).get(m.edge_id, [])):
+                    raise ValueError(
+                        f"grading {s.size}: {m.piece}/{m.edge_id}#{m.at} does not exist"
+                    )
+            for d in s.darts:
+                if (d.piece, d.name) not in darts:
+                    raise ValueError(f"grading {s.size}: unknown dart {d.piece}/{d.name}")
+            if unknown := sorted(set(s.girths) - girths):
+                raise ValueError(f"grading {s.size}: unknown girths {unknown}")
 
     def _check_parameters(self, edges: set[tuple[str, str]]) -> None:
         names = [p.name for p in self.parameters]
@@ -387,6 +466,15 @@ class PatternIR(StrictModel):
                         f"parameter {p.name} breaks seam {s.a.edge_id}<->{s.b.edge_id}: "
                         f"lengths change by {ra:+.4f} and {rb:+.4f} mm per unit"
                     )
+
+    def grade_nodes(self, piece: str) -> set[Node]:
+        """Grade points: the nodes plus every point the grade rules move."""
+        out = self.nodes(piece)
+        if self.grading is not None:
+            out |= {
+                (m.edge_id, m.at) for s in self.grading.sizes for m in s.moves if m.piece == piece
+            }
+        return out
 
     def nodes(self, piece: str) -> set[Node]:
         """Sewing-line vertices that parameters move: every corner, plus the inner points named

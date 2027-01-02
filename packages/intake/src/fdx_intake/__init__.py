@@ -3,7 +3,7 @@
 The model never draws geometry; it picks values for named parameters, which are checked after.
 """
 
-from .brief import brief_from_data, load_brief, read_brief_data
+from .brief import brief_from_data, load_brief, read_brief_data, read_size_chart
 from .claude import DEFAULT_MODEL, MODEL_ENV, ClaudeIntake
 from .errors import IntakeError, IntakeInvalidOutput, IntakeRefused
 from .images import PreparedImage, prepare_image
@@ -42,6 +42,7 @@ __all__ = [
     "load_brief",
     "normalize_brief",
     "read_brief_data",
+    "read_size_chart",
     "parameter_table",
     "prepare_image",
 ]

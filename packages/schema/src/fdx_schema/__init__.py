@@ -17,6 +17,7 @@ from .garmentspec import (
     Style,
     TextSource,
     UrlSource,
+    check_chart,
 )
 from .intake import (
     BriefColor,
@@ -33,10 +34,13 @@ from .patternir import (
     CalibrationResult,
     Contour,
     CubicSeg,
+    DartMove,
     EdgeRef,
     FabricRole,
     Girth,
     GirthRef,
+    GradeSize,
+    Grading,
     GrainLine,
     InternalKind,
     InternalLine,
@@ -44,6 +48,7 @@ from .patternir import (
     LineSeg,
     Notch,
     NotchKind,
+    NotchMove,
     Parameter,
     ParamUnit,
     PatternIR,
@@ -57,6 +62,11 @@ from .patternir import (
 )
 
 __all__ = [
+    "NotchMove",
+    "Grading",
+    "GradeSize",
+    "DartMove",
+    "check_chart",
     "BriefColor",
     "BriefImage",
     "BriefMaterial",
