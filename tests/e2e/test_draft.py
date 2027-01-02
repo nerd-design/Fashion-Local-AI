@@ -270,3 +270,32 @@ def test_brief_input_errors(brief: Path, home: LocalDraftStore, capsys, change, 
     bad.write_text(json.dumps(data))
     assert main(["draft", str(bad), "--replay", str(FIX / "missing.json")]) == 1
     assert message in capsys.readouterr().err
+
+
+JSONC = """\
+// Resort line, first pass
+{
+  "text": "Linen top. See https://example.com/ref#look-2 // not a comment",
+  /* colours from the mood board */
+  "colors": [
+    {"hex": "#8A9A5B", "role": "main",},  # sage
+    {"hex": "#F3EBDD", "name": "cream \\"off\\" white",},
+  ],
+  "materials": [{"name": "Washed linen", "url": "https://example.com/linen",}],
+}
+"""
+
+
+def test_brief_with_comments(tmp_path: Path) -> None:
+    from fdx_intake import IntakeError, load_brief
+
+    (tmp_path / "b.json").write_text(JSONC)
+    b, _ = load_brief(tmp_path / "b.json")
+    assert b.text.endswith("#look-2 // not a comment")
+    assert [c.hex for c in b.colors] == ["#8A9A5B", "#F3EBDD"]
+    assert b.colors[1].name == 'cream "off" white'
+    assert str(b.materials[0].url) == "https://example.com/linen"
+
+    (tmp_path / "bad.json").write_text(JSONC.replace('"role": "main",}', '"role" "main"}'))
+    with pytest.raises(IntakeError, match="at line 6"):
+        load_brief(tmp_path / "bad.json")
